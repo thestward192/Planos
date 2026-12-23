@@ -143,7 +143,7 @@ export function crearMotor(contenedor: HTMLElement, { almacen, sesion, alMenu, a
     // En el plano las piezas se aplanan; al pasar a 3D crecen desde el piso
     objetos.raiz.scale.y = MathUtils.lerp(1, 0.05, plano);
 
-    objetos.actualizar(plano);
+    objetos.actualizar(plano, camara.position);
 
     cielo.ponerNoche(noche);
     cielo.malla.position.copy(camara.position).setY(0);

@@ -1,10 +1,11 @@
-import { Group, InstancedMesh, Matrix4, Quaternion, Vector3 } from 'three';
+import { Group, InstancedMesh, type Intersection, Matrix4, Quaternion, Vector3 } from 'three';
 import type { DefPieza, Grupo } from '../catalogo/contrato';
 import { CATALOGO } from '../catalogo/indice';
 import type { Kit } from '../catalogo/kit/kit';
 import { aSuPadre, type Caja, cajaDe, estaDentro, type Lugar, lugarEnTerreno } from '../dominio/geometria';
 import { bordeDeHuella } from '../dominio/huella';
 import type { Documento, Pieza, Punto, Sector } from '../dominio/tipos';
+import { crearLotes, type ParteRepetida, separarRepetidas } from './lotes';
 import { crearSecciones, type SeccionMontada } from './secciones';
 
 export interface Montado {
@@ -15,7 +16,11 @@ export interface Montado {
   lugar: Lugar;
   /** Altura del piso: la de la sección que la contiene. */
   piso: number;
+  /** Lo que se dibuja junto con las piezas iguales. Vacío si la pieza se mueve o tiene luces. */
+  partes: ParteRepetida[];
 }
+
+type Construida = Pick<Montado, 'grupo' | 'partes'>;
 
 /** Lo que se puede arrastrar y con lo que se alinea: una pieza o una sección. */
 export interface Movil {
@@ -27,6 +32,8 @@ export interface Movil {
   caja: Caja;
 }
 
+/** Desde más lejos, el número del letrero ya no se lee: solo se dibujan los más cercanos. */
+const LETREROS = 16;
 const Y = new Vector3(0, 1, 0);
 const UNO = new Vector3(1, 1, 1);
 const aRadianes = (grados: number) => (grados * Math.PI) / 180;
@@ -70,17 +77,22 @@ export function crearObjetos(kit: Kit) {
   /** Los del documento que se está mostrando. */
   let guardados: Documento['objetos'] = {};
 
-  function quitar({ grupo }: Montado) {
+  const lotes = crearLotes<Montado>(raiz);
+  let lotesViejos = true;
+
+  function quitar({ grupo }: Construida) {
+    lotesViejos = true;
     raiz.remove(grupo.raiz);
     kit.liberarPieza(grupo.raiz);
   }
 
-  function construir(pieza: Pieza, def: DefPieza): Grupo {
+  function construir(pieza: Pieza, def: DefPieza): Construida {
     const grupo = def.construir(pieza, kit);
     ponerSillas(grupo.raiz, pieza, def, kit);
+    const partes = grupo.animar || grupo.iluminacion ? [] : separarRepetidas(grupo.raiz, kit);
     raiz.add(grupo.raiz);
     construidas += 1;
-    return grupo;
+    return { grupo, partes };
   }
 
   const pisoDe = (padre: string | null) => (padre === null ? 0 : secciones.buscar(padre)?.sector.elevacion ?? 0);
@@ -88,6 +100,7 @@ export function crearObjetos(kit: Kit) {
   function colocar({ grupo, piso }: Montado, lugar: Lugar) {
     grupo.raiz.position.set(lugar.x, piso, lugar.z);
     grupo.raiz.rotation.y = aRadianes(lugar.giro);
+    lotesViejos = true;
   }
 
   const lista = () => [...montados.values()].filter((m) => !m.pieza.oculto);
@@ -127,7 +140,22 @@ export function crearObjetos(kit: Kit) {
     },
     /** Cambia el dibujo de una sección sin tocar el documento. `sincronizar` lo deshace. */
     ponerSeccion: (sector: Sector, lugar: Lugar) => { secciones.poner(sector, lugar); },
-    actualizar: secciones.actualizar,
+    /** Antes de cada cuadro. `plano` va de 0 (3D) a 1. */
+    actualizar(plano: number, camara: Vector3) {
+      secciones.actualizar(plano);
+      const conLetrero = lista().filter((m) => m.partes.length > 0);
+      if (lotesViejos) {
+        lotesViejos = false;
+        const todas = muestra && muestra.partes.length > 0 ? [...conLetrero, muestra] : conLetrero;
+        lotes.poner(todas.map((m) => ({ dueno: m, partes: m.partes, raiz: m.grupo.raiz })));
+      }
+      if (conLetrero.length <= LETREROS) return;
+      const lejos = (m: Montado) => m.grupo.raiz.position.distanceToSquared(camara);
+      conLetrero.sort((a, b) => lejos(a) - lejos(b)).forEach((m, i) => { m.grupo.raiz.visible = i < LETREROS; });
+    },
+    /** Mallas de todas las piezas iguales, para saber cuál se toca. */
+    mallasRepetidas: lotes.mallas,
+    piezaDe: ({ object, instanceId }: Intersection) => lotes.duenoDe(object, instanceId),
     buscar: (id: string) => montados.get(id),
     /** Cuántas veces se construyó geometría. Sirve para comprobar que mover no reconstruye. */
     construidas: () => construidas,
@@ -147,9 +175,9 @@ export function crearObjetos(kit: Kit) {
         const previo = montados.get(id);
         const sirve = previo && mismaForma(previo.pieza, pieza);
         if (previo && !sirve) quitar(previo);
-        const grupo = sirve ? previo.grupo : construir(pieza, def);
+        const { grupo, partes } = sirve ? previo : construir(pieza, def);
         const lugar = lugarEnTerreno(doc.objetos, id);
-        const montado = { pieza, def, grupo, lugar, piso: pisoDe(pieza.padre) };
+        const montado = { pieza, def, grupo, lugar, piso: pisoDe(pieza.padre), partes };
         colocar(montado, lugar);
         grupo.raiz.visible = !pieza.oculto;
         nuevos.set(id, montado);
@@ -173,7 +201,7 @@ export function crearObjetos(kit: Kit) {
       const previo = montados.get(pieza.id);
       if (!previo) return;
       quitar(previo);
-      const montado = { pieza, def: previo.def, grupo: construir(pieza, previo.def), lugar, piso: previo.piso };
+      const montado = { pieza, def: previo.def, ...construir(pieza, previo.def), lugar, piso: previo.piso };
       colocar(montado, lugar);
       montados.set(pieza.id, montado);
     },
@@ -182,7 +210,7 @@ export function crearObjetos(kit: Kit) {
     ponerMuestra(pieza: Pieza | null): Montado | null {
       if (muestra) quitar(muestra);
       const def = pieza && CATALOGO.get(pieza.tipo);
-      muestra = def ? { pieza, def, grupo: construir(pieza, def), lugar: { x: 0, z: 0, giro: 0 }, piso: 0 } : null;
+      muestra = def ? { pieza, def, ...construir(pieza, def), lugar: { x: 0, z: 0, giro: 0 }, piso: 0 } : null;
       return muestra;
     },
     liberar() {
@@ -190,6 +218,7 @@ export function crearObjetos(kit: Kit) {
       montados.forEach(quitar);
       montados.clear();
       secciones.liberar();
+      lotes.liberar();
     },
   };
 }

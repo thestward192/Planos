@@ -45,6 +45,8 @@ const base = {
   oculto: z.boolean(),
 };
 
+const esquemaAsientos = z.object({ tipo: z.string(), cantidad: entero, disposicion: z.string() });
+
 export const esquemaPieza = z.object({
   ...base,
   clase: z.literal('pieza'),
@@ -52,7 +54,7 @@ export const esquemaPieza = z.object({
   medidas: z.record(z.string(), z.number()),
   estilo: z.record(z.string(), z.string()),
   opciones: z.record(z.string(), z.boolean()),
-  asientos: z.object({ tipo: z.string(), cantidad: entero, disposicion: z.string() }).optional(),
+  asientos: esquemaAsientos.optional(),
   fijada: z.boolean().optional(),
 });
 
@@ -63,6 +65,17 @@ const contenidoMesas = z.object({
   separacion: noNegativo,
   margen: noNegativo,
   cantidad: z.union([z.literal('maxima'), entero]),
+  /** La app pone y acomoda las mesas. Sin esto, la sección solo tiene las que se pongan a mano. */
+  automatico: z.boolean().optional(),
+  /** Cada mesa mira al escenario. */
+  orientar: z.boolean().optional(),
+  /** Cómo son las mesas del llenado. Si falta, como salen del catálogo. */
+  plantilla: z.object({
+    medidas: z.record(z.string(), z.number()),
+    estilo: z.record(z.string(), z.string()),
+    opciones: z.record(z.string(), z.boolean()),
+    asientos: esquemaAsientos.optional(),
+  }).optional(),
 });
 
 const contenidoButacas = z.object({

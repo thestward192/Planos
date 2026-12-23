@@ -2,12 +2,14 @@ import { Mesh, type PerspectiveCamera, Plane, Raycaster, Vector2, Vector3 } from
 import { entrarA } from '../dominio/geometria';
 import type { Huella } from '../dominio/huella';
 import type { Punto } from '../dominio/tipos';
-import type { Montado } from './objetos';
+import type { Montado, Objetos } from './objetos';
 
 export interface EnPantalla {
   clientX: number;
   clientY: number;
 }
+
+const seVe = ({ material }: Mesh) => !Array.isArray(material) && !material.transparent;
 
 /** Distancia de un punto a la huella, en metros; 0 si está encima. */
 function distanciaAHuella(p: Punto, { def, pieza, lugar }: Montado): number {
@@ -64,18 +66,16 @@ export function crearPuntero(lienzo: HTMLElement, camara: PerspectiveCamera) {
       return cerca[0]?.m ?? null;
     },
     /** En 3D cuenta lo que se ve, sin haces de luz ni vidrios. */
-    piezaEn3D(donde: EnPantalla, montados: Montado[]): { montado: Montado; altura: number } | null {
+    piezaEn3D(donde: EnPantalla, { lista, mallasRepetidas, piezaDe }: Objetos): { montado: Montado; altura: number } | null {
       apuntar(donde);
       const mallas = new Map<Mesh, Montado>();
-      for (const m of montados) {
+      for (const m of lista()) {
         m.grupo.raiz.traverse((o) => {
-          if (o instanceof Mesh && o.visible && !Array.isArray(o.material) && !(o.material as { transparent: boolean }).transparent) {
-            mallas.set(o, m);
-          }
+          if (o instanceof Mesh && o.visible && seVe(o)) mallas.set(o, m);
         });
       }
-      const choque = rayo.intersectObjects([...mallas.keys()], false)[0];
-      const montado = choque && mallas.get(choque.object as Mesh);
+      const choque = rayo.intersectObjects([...mallas.keys(), ...mallasRepetidas().filter(seVe)], false)[0];
+      const montado = choque && (piezaDe(choque) ?? mallas.get(choque.object as Mesh));
       return montado ? { montado, altura: Math.max(0, choque.point.y) } : null;
     },
   };

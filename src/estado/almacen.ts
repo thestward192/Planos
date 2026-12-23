@@ -5,6 +5,7 @@ import { esquemaCampos, esquemaObjeto } from '../dominio/esquemas';
 import type { FormaCorrida } from '../dominio/forma';
 import type { Documento, Punto } from '../dominio/tipos';
 import * as acciones from './acciones';
+import { acomodarTodas, rellenar, rellenarMovidas } from './llenado';
 import { crearHistorial, type Receta } from './historial';
 
 export interface Opciones {
@@ -29,6 +30,8 @@ export interface Almacen {
   cambiarForma(id: string, forma: FormaCorrida, opciones?: Opciones): void;
   /** Mete en una sección o saca de ella, sin mover en el terreno. */
   cambiarPadre(ids: string[], padre: string | null, opciones?: Opciones): void;
+  /** Las mesas cambiadas a mano vuelven a ser del llenado automático. */
+  acomodarTodas(id: string, opciones?: Opciones): void;
   cambiarDocumento(cambios: acciones.CambiosDocumento, opciones?: Opciones): void;
   mover(movimientos: acciones.Movimiento[], opciones?: Opciones): void;
   quitar(ids: string[], hijos: 'borrar' | 'soltar', opciones?: Opciones): void;
@@ -87,19 +90,31 @@ export function crearAlmacen(inicial: Documento) {
         aplicar((doc) => { acciones.cambiarPieza(doc, id, cambios); }, opciones);
       },
       cambiarSector(id, cambios, opciones) {
-        aplicar((doc) => { acciones.cambiarSector(doc, id, cambios); }, opciones);
+        aplicar((doc) => {
+          acciones.cambiarSector(doc, id, cambios);
+          if ('contenido' in cambios) rellenar(doc, id);
+        }, opciones);
       },
       cambiarForma(id, forma, opciones) {
-        aplicar((doc) => { acciones.cambiarForma(doc, id, forma); }, opciones);
+        aplicar((doc) => {
+          acciones.cambiarForma(doc, id, forma);
+          rellenar(doc, id);
+        }, opciones);
       },
       cambiarPadre(ids, padre, opciones) {
         aplicar((doc) => { acciones.cambiarPadre(doc, ids, padre); }, opciones);
+      },
+      acomodarTodas(id, opciones) {
+        aplicar((doc) => { acomodarTodas(doc, id); }, opciones);
       },
       cambiarDocumento(cambios, opciones) {
         aplicar((doc) => { Object.assign(doc, cambios); }, opciones);
       },
       mover(movimientos, opciones) {
-        aplicar((doc) => { acciones.mover(doc, movimientos); }, opciones);
+        aplicar((doc) => {
+          acciones.mover(doc, movimientos);
+          rellenarMovidas(doc, movimientos.map((m) => m.id));
+        }, opciones);
       },
       quitar(ids, hijos, opciones) {
         aplicar((doc) => { acciones.quitar(doc, ids, hijos); }, opciones);

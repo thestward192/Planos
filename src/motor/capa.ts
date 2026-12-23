@@ -25,6 +25,13 @@ function ponerLinea(linea: SVGLineElement, a: [number, number], b: [number, numb
   linea.setAttribute('y2', String(b[1]));
 }
 
+/** Lo que mide una etiqueta, sin preguntarle al navegador en cada cuadro. */
+const anchoDe = (texto: string) => texto.length * 7.5 + 16;
+
+/** El texto que entra en esos píxeles, o nada. */
+const queEntre = ({ texto, corto = '' }: Cota, pixeles: number) =>
+  [texto, corto].find((t) => anchoDe(t) <= pixeles) ?? '';
+
 /** Línea o figura cerrada sobre el piso. Su aspecto depende de la clase, en src/estilos.css. */
 export interface Figura {
   clase: 'seleccion-borde' | 'seleccion' | 'problema' | 'guia' | 'recuadro' | 'dentro';
@@ -156,6 +163,12 @@ export function crearCapa(contenedor: HTMLElement) {
         const [a, b] = cota.linea?.map(aPantalla) ?? [];
         if (linea && a && b) ponerLinea(linea, a, b);
         const c = verEtiquetas ? aPantalla(cota.centro) : null;
+        if (cota.cabe !== undefined && c) {
+          const orilla = aPantalla({ x: cota.centro.x + cota.cabe, z: cota.centro.z });
+          const texto = queEntre(cota, orilla ? Math.hypot(orilla[0] - c[0], orilla[1] - c[1]) : 0);
+          if (etiqueta.textContent !== texto) etiqueta.textContent = texto;
+          etiqueta.style.display = texto ? '' : 'none';
+        }
         if (c) etiqueta.style.transform = `translate(${String(c[0])}px,${String(c[1])}px) translate(-50%,-50%)`;
       }
     },

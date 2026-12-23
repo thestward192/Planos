@@ -43,11 +43,14 @@ export function crearKit() {
   const geometrias = new Map<string, BufferGeometry>();
   const materiales = new Map<string, Material>(Object.entries(mat));
 
+  const compartidos = new Set<unknown>(Object.values(mat));
+
   const guardado = <T>(mapa: Map<string, unknown>, clave: string, crear: () => T): T => {
     const previo = mapa.get(clave) as T | undefined;
     if (previo !== undefined) return previo;
     const nuevo = crear();
     mapa.set(clave, nuevo);
+    compartidos.add(nuevo);
     return nuevo;
   };
 
@@ -58,15 +61,17 @@ export function crearKit() {
     material: <T extends Material>(clave: string, crear: () => T) => guardado(materiales, clave, crear),
     tapizado: (nombre: string) => guardado(materiales, `tapizado:${nombre}`, () => crearTapizado(nombre)),
 
+    /** Si una geometría o un material es del kit, y por eso lo pueden usar varias piezas. */
+    esCompartido: (cosa: BufferGeometry | Material) => compartidos.has(cosa),
+
     /** Libera lo que solo usa esta pieza. */
     liberarPieza(raiz: Object3D) {
-      const deTodos = new Set<unknown>([...geometrias.values(), ...materiales.values()]);
       raiz.traverse((o) => {
         if (!(o instanceof Mesh)) return;
         const malla = o as Mesh<BufferGeometry, Material>;
         if (o instanceof InstancedMesh) o.dispose();
-        if (!deTodos.has(malla.geometry)) malla.geometry.dispose();
-        if (!deTodos.has(malla.material)) {
+        if (!compartidos.has(malla.geometry)) malla.geometry.dispose();
+        if (!compartidos.has(malla.material)) {
           if (malla.material instanceof MeshStandardMaterial) malla.material.map?.dispose();
           malla.material.dispose();
         }

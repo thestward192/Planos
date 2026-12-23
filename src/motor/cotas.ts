@@ -11,6 +11,9 @@ export interface Cota {
   linea?: [Punto, Punto];
   centro: Punto;
   texto: string;
+  /** Para cuando `texto` no entra en `cabe` metros. Si tampoco entra, la etiqueta no se ve. */
+  corto?: string;
+  cabe?: number;
   /** Relacionada con lo seleccionado. */
   destacada?: boolean;
   /** Se puede tocar para escribirla. */
@@ -97,6 +100,12 @@ export function calcularCotas(contorno: Punto[], montados: Montado[], seleccion:
     const sola = seleccion.length === 1 && m.pieza.id === seleccion[0];
     const medida = sola ? deLaPieza(m, 'diametro') : {};
     const texto = medida.editar ? `${m.pieza.nombre} · Ø ${enMetros(medida.editar.valor)}` : m.pieza.nombre;
+    if (m.pieza.padre !== null && !sola) {
+      // En una sección las mesas van juntas: el nombre va sobre la mesa, o solo el número si está lejos
+      const corto = /\d+$/.exec(m.pieza.codigo)?.[0] ?? '';
+      cotas.push({ centro: m.lugar, texto, corto, cabe: r * 2 });
+      continue;
+    }
     cotas.push({ centro: { x: m.lugar.x, z: m.lugar.z + r + 0.9 }, texto, ...medida });
     if (sola && escenario) cotas.push(...distanciaAEscenario(m, escenario));
   }

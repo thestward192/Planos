@@ -40,7 +40,7 @@ export function crearApuntado({ puntero, capa, camaras, objetos, sesion }: Entra
   /** Lo que se ve bajo el puntero, sin pensar en secciones. */
   function piezaVista(e: PointerEvent): { id: string; altura: number } | null {
     if (!enPlano()) {
-      const r = puntero.piezaEn3D(e, objetos.lista());
+      const r = puntero.piezaEn3D(e, objetos);
       return r && { id: r.montado.pieza.id, altura: r.altura };
     }
     const margen = esMouse(e) ? 0 : MARGEN_DEDO * puntero.metrosPorPixel(e);

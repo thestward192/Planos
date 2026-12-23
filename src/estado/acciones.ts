@@ -99,6 +99,9 @@ export function cambiarPieza(doc: Documento, id: string, cambios: CambiosPieza) 
   if (opciones) unirCambios(pieza.opciones, opciones);
   if (resto.asientos) resto.asientos = { ...pieza.asientos, ...resto.asientos };
   unirCambios(pieza, resto);
+  // Cambiada a mano: el llenado ya no la toca. Bloquear u ocultar no es un cambio de la mesa.
+  const propio = Object.keys(cambios).some((c) => c !== 'bloqueado' && c !== 'oculto');
+  if (pieza.padre !== null && propio && !('fijada' in cambios)) pieza.fijada = true;
 }
 
 export function cambiarSector(doc: Documento, id: string, cambios: CambiosSector) {
@@ -201,6 +204,8 @@ export function duplicar(doc: Documento, ids: string[], desplazamiento: Punto): 
       nombre: nombreDeCopia(original.nombre, original.codigo, codigo),
       padre: padreNuevo?.id ?? original.padre,
     };
+    // Una copia suelta dentro de su sección es de la persona, no del llenado
+    if (copia.clase === 'pieza' && copia.padre !== null && !padreNuevo) copia.fijada = true;
     insertar(doc, copia);
     for (const hijo of contenido) copiar(hijo, {}, copia);
     return copia.id;

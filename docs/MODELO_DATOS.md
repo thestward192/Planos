@@ -68,7 +68,7 @@ type Objeto = Pieza | Sector;
 Los esquemas de `src/dominio/esquemas.ts` son la fuente; los tipos salen de ahí.
 
 ## Mesas y butacas se guardan distinto
-- **Mesas** (decenas o cientos): cada una es una `Pieza` hija del sector. El llenado automático las crea y después se editan una por una. Volver a llenar reemplaza solo las que no están `fijada`.
+- **Mesas** (decenas o cientos): cada una es una `Pieza` hija del sector. El llenado automático las crea y después se editan una por una. Volver a llenar reemplaza solo las que no están `fijada`. `contenido` guarda además `automatico`, `orientar` y `plantilla` (medidas, estilo, opciones y sillas de cada mesa); los tres son opcionales.
 - **Butacas** (miles): **no** se guardan una por una. Se guarda la regla y las excepciones, y se generan siempre igual.
 
 ```ts

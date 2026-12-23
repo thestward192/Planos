@@ -31,7 +31,7 @@ export const chocanCajas = (a: Caja, b: Caja): boolean =>
   a.minX < b.maxX && a.maxX > b.minX && a.minZ < b.maxZ && a.maxZ > b.minZ;
 
 /** Dos figuras convexas se enciman si ningún lado de ellas las separa. */
-function seEnciman(a: Punto[], b: Punto[]): boolean {
+export function seEnciman(a: Punto[], b: Punto[]): boolean {
   return [...ladosDe(a), ...ladosDe(b)].every(([p, q]) => {
     const [nx, nz] = [q.z - p.z, p.x - q.x];
     const rango = (puntos: Punto[]) => {

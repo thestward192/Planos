@@ -34,12 +34,13 @@ export function serieDe(objeto: Objeto): string {
     : `${objeto.codigo}-`;
 }
 
+const codigosDe = (doc: Documento) => new Set(Object.values(doc.objetos).map((o) => o.codigo));
+
 /**
  * Toma el siguiente código de una serie y lo anota en `consecutivos`, para que
- * un número borrado no se vuelva a usar. Modifica el documento recibido.
+ * un número borrado no se vuelva a usar. `usados` evita leerlos todos en cada llamada. Modifica el documento recibido.
  */
-export function tomarCodigo(doc: Documento, serie: string, estilo: 'numeros' | 'letras'): string {
-  const usados = new Set(Object.values(doc.objetos).map((o) => o.codigo));
+export function tomarCodigo(doc: Documento, serie: string, estilo: 'numeros' | 'letras', usados = codigosDe(doc)): string {
   let n = doc.consecutivos[serie] ?? 0;
   let codigo: string;
   do {

@@ -1,10 +1,10 @@
-import { ChevronLeft, Copy, LogIn, Trash2 } from 'lucide-react';
+import { ChevronLeft, Copy, Trash2 } from 'lucide-react';
 import { ocupadosDe, seccionesDe } from '../../catalogo/ocupados';
 import { cajaDe } from '../../dominio/geometria';
 import { buscarProblemas } from '../../dominio/problemas';
 import type { Documento, Sector } from '../../dominio/tipos';
 import type { Evento } from '../../estado/evento';
-import { COLORES_SECCION, contenidoDe, sueltasEncima, type TipoSeccion } from '../../estado/secciones';
+import { COLORES_SECCION } from '../../estado/secciones';
 import { textos } from '../../textos/es';
 import { eliminarSeleccion } from '../acciones';
 import { Boton } from '../base/Boton';
@@ -13,13 +13,14 @@ import { Interruptor } from '../base/Interruptor';
 import { Fila, Lista } from '../base/Lista';
 import { Medida } from '../base/Medida';
 import { Opciones } from '../base/Opciones';
-import { Segmentado } from '../base/Segmentado';
 import { BordeSeccion } from './BordeSeccion';
 import { FormaSeccion } from './FormaSeccion';
+import { LlenadoMesas } from './LlenadoMesas';
+import { MesasDeSeccion } from './MesasDeSeccion';
+import { TipoDeSeccion } from './TipoDeSeccion';
 
 const t = textos.seccion;
 const e = textos.editar;
-const TIPOS = (['mesas', 'pie', 'butacas'] as const).map((valor) => ({ valor, texto: t.tipos[valor] }));
 const COLORES = Object.entries(COLORES_SECCION).map(([clave, color]) => ({
   valor: color as string, texto: t.colores[clave as keyof typeof COLORES_SECCION], colores: [color],
 }));
@@ -34,16 +35,15 @@ interface Props {
 /** Todo lo que se puede ajustar de una sección. */
 export function EditarSeccion({ evento, documento, sector, alElegir }: Props) {
   const { almacen, comandos } = evento;
-  const { cambiarSector, cambiarPadre, mover, cerrarGrupo } = almacen.getState();
+  const { cambiarSector, mover, cerrarGrupo } = almacen.getState();
   const { id, contenido } = sector;
   const mesas = documento.orden.flatMap((o) => {
     const objeto = documento.objetos[o];
     return objeto?.padre === id ? [objeto] : [];
   });
-  const sueltas = sueltasEncima(documento, id);
-  const problema = buscarProblemas(documento.terreno.contorno, [], seccionesDe(documento)).get(id);
-  const afuera = buscarProblemas(documento.terreno.contorno, ocupadosDe(documento), seccionesDe(documento));
-  const seSalen = mesas.filter((m) => afuera.get(m.id)?.fueraDeSeccion).length;
+  const problemas = buscarProblemas(documento.terreno.contorno, ocupadosDe(documento), seccionesDe(documento));
+  const problema = problemas.get(id);
+  const seSalen = mesas.filter((m) => problemas.get(m.id)?.fueraDeSeccion).length;
   const caja = cajaDe(documento.terreno.contorno);
   const centro = { x: (caja.minX + caja.maxX) / 2, z: (caja.minZ + caja.maxZ) / 2 };
 
@@ -83,30 +83,18 @@ export function EditarSeccion({ evento, documento, sector, alElegir }: Props) {
       <Lista {...(contenido?.t === 'butacas' && { pie: t.butacasPie })}>
         <CampoTexto etiqueta={e.nombre} valor={sector.nombre} alCambiar={(nombre) => { cambiarSector(id, { nombre }); }} />
         <Fila etiqueta={e.codigo} valor={sector.codigo} />
-        <div className="p-2">
-          <Segmentado<TipoSeccion | ''>
-            nombre={t.tipo}
-            opciones={TIPOS}
-            valor={contenido?.t ?? ''}
-            alCambiar={(tipo) => { if (tipo) cambiarSector(id, { contenido: contenidoDe(tipo) }); }}
-          />
-        </div>
+        <TipoDeSeccion evento={evento} documento={documento} sector={sector} />
       </Lista>
       <Lista pie={e.bloqueadaPie}>
         <Interruptor etiqueta={e.bloqueada} activo={sector.bloqueado} alCambiar={comandos.bloquear} />
       </Lista>
 
-      <Lista titulo={t.mesas} {...(mesas.length > 0 && { pie: t.mesasPie })}>
-        {mesas.map((m) => (
-          <Fila key={m.id} etiqueta={m.nombre} valor={m.codigo} abre alTocar={() => { alElegir([m.id]); }} />
-        ))}
-        {mesas.length === 0 && <p className="px-4 py-3 text-texto2">{t.sinMesas}</p>}
-        {sueltas.length > 0 && (
-          <div className="grid p-2">
-            <Boton icono={LogIn} onClick={() => { cambiarPadre(sueltas, id); }}>{t.meter(sueltas.length)}</Boton>
-          </div>
-        )}
-      </Lista>
+      {contenido?.t === 'mesas' && (
+        <div inert={sector.bloqueado} className="grid gap-6 inert:opacity-40">
+          <LlenadoMesas evento={evento} documento={documento} sector={sector} contenido={contenido} />
+        </div>
+      )}
+      <MesasDeSeccion evento={evento} documento={documento} sector={sector} alElegir={alElegir} />
 
       {/* Bloqueada, los campos se ven pero no se pueden usar */}
       <div inert={sector.bloqueado} className="grid gap-6 inert:opacity-40">

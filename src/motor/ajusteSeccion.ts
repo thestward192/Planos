@@ -6,6 +6,7 @@ import { cajaDe, entrarA, type Lugar } from '../dominio/geometria';
 import { pegar } from '../dominio/imanes';
 import type { Forma, Punto } from '../dominio/tipos';
 import type { AlmacenVivo } from '../estado/almacen';
+import { previaDeForma } from '../estado/llenado';
 import type { SesionViva } from '../estado/sesion';
 import type { Agarre } from './agarres';
 import { type Ajuste, GIRO, type Paso } from './ajuste';
@@ -29,6 +30,7 @@ export function ajustarSeccion(
   let forma = vieja;
   let donde = inicio;
   let elegido: number | null = null;
+  const seLlena = sector.contenido?.t === 'mesas' && sector.contenido.automatico === true;
 
   /** La forma con el puntero donde está, o null si así no se puede. */
   function nuevaForma({ punto, corrido, libre, proporcion, metrosPorPixel }: Paso) {
@@ -103,6 +105,11 @@ export function ajustarSeccion(
         if (JSON.stringify(r.forma) !== JSON.stringify(forma)) {
           forma = r.forma;
           donde = r.lugar;
+          if (seLlena) {
+            // Las mesas se reacomodan mientras se estira; al soltar o cancelar vuelve a mandar el documento
+            objetos.sincronizar(previaDeForma(almacen.getState().documento, sector.id, { forma, corrido: corridoDe(donde) }));
+            return { guias };
+          }
           const borde = sector.borde && pasarBorde(sector.borde, vieja, forma, corridoDe(donde));
           objetos.ponerSeccion({ ...sector, contorno: forma, ...(borde && { borde }) }, donde);
         }

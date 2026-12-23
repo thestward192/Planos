@@ -112,7 +112,7 @@ export function agregarEn(almacen: AlmacenVivo, def: DefPieza, punto: Punto): st
   const { documento, agregarPieza } = almacen.getState();
   const padre = vaEnSeccion(def) ? seccionEn(documento, punto) : null;
   const donde = padre === null ? punto : entrarA(punto, lugarEnTerreno(documento.objetos, padre));
-  return agregarPieza({ ...piezaDeCatalogo(def.tipo), x: donde.x, z: donde.z, padre });
+  return agregarPieza({ ...piezaDeCatalogo(def.tipo), x: donde.x, z: donde.z, padre, ...(padre !== null && { fijada: true }) });
 }
 
 /**
