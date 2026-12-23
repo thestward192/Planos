@@ -1,6 +1,7 @@
 import { type Caja, entrarA, type Lugar, salirDePadre } from '../dominio/geometria';
 import type { Punto } from '../dominio/tipos';
 import type { Montado } from './objetos';
+import { escribirNumero } from '../dominio/numeros';
 
 export interface Cota {
   /** Línea de medida; si falta, solo se ve la etiqueta. */
@@ -11,8 +12,7 @@ export interface Cota {
   destacada?: boolean;
 }
 
-const formato = new Intl.NumberFormat('es-CR', { maximumFractionDigits: 2 });
-const enMetros = (n: number) => `${formato.format(n)} m`;
+const enMetros = (n: number) => `${escribirNumero(n)} m`;
 
 function linea(a: Punto, b: Punto, texto: string, destacada = false): Cota {
   return { linea: [a, b], centro: { x: (a.x + b.x) / 2, z: (a.z + b.z) / 2 }, texto, destacada };

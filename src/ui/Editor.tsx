@@ -15,9 +15,9 @@ const FLECHAS: [Direccion, string][] = [
   ['derecha', '→'],
 ];
 const GRUPO = 'flex rounded-xl bg-(--tarjeta) p-1';
-const BOTON = 'min-h-11 min-w-11 rounded-lg px-3 aria-pressed:bg-(--elevado) aria-pressed:font-semibold';
+const BOTON = 'min-h-11 min-w-11 rounded-lg px-3 aria-pressed:bg-relleno aria-pressed:font-semibold';
 
-/** Controles provisionales: los definitivos llegan en las tareas 0.4 y 1.1. */
+/** Controles provisionales: los definitivos llegan en la tarea 1.1, con src/ui/base. */
 export default function Editor() {
   const [almacen] = useState(almacenDeEjemplo);
   const [motor, setMotor] = useState<Motor | null>(null);

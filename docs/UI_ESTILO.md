@@ -38,7 +38,7 @@ Arriba siempre está **Tipo**, que cambia una mesa redonda por cuadrada, o una s
 |---|---|
 | Lista agrupada | Tarjeta `--tarjeta` de radio 12, filas de 44 px, líneas finas con sangría, título gris encima |
 | Fila | Etiqueta izquierda, valor `--texto2` a la derecha, `›` si abre otra pantalla |
-| Selector segmentado | Fondo `--relleno`; la opción activa es una pastilla `--elevado` que se desliza |
+| Selector segmentado | Fondo `--relleno`; la opción activa es una pastilla `--pastilla` que se desliza |
 | Interruptor | 51 × 31 |
 | Medida | Deslizador más número tocable para escribirlo. Acepta `1,5` y `1.5` |
 | Cantidad | Botones − y + con el número |
@@ -54,14 +54,17 @@ Arriba siempre está **Tipo**, que cambia una mesa redonda por cuadrada, o una s
 --linea:rgba(255,255,255,.10); --relleno:rgba(255,255,255,.09);
 --acento:#EDE8DF; --sobre-acento:#17191C;
 --bien:#5CC98A; --aviso:#F0B45A; --error:#FF6B5E;
+--pastilla:#3A3E43; --apagado:#6C7177;
 /* claro: opcional */
 --fondo:#F2F2F3; --tarjeta:#FFFFFF; --elevado:#FFFFFF;
 --texto:#1A1C1F; --texto2:#5F6368;
 --linea:rgba(20,22,25,.14); --relleno:rgba(20,22,25,.08);
 --acento:#1F2226; --sobre-acento:#FFFFFF;
 --bien:#1E7B34; --aviso:#8A5200; --error:#C4210F;
+--pastilla:#FFFFFF; --apagado:#8B8F94;
 ```
 - La interfaz es neutra: el color lo ponen las luces y las telas del evento.
+- `--apagado` es el interruptor apagado y el riel del deslizador. El rojo va sobre `--tarjeta` o `--fondo`, no sobre `--relleno` (en claro no llega a AA).
 - Un solo botón principal por pantalla. Verde, naranja y rojo solo comunican estado.
 - La selección en el plano lleva línea hueso con borde grafito fino.
 - El coral no se usa en la interfaz; sí queda como color de tela y de luces.

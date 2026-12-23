@@ -1,20 +1,170 @@
 @import 'tailwindcss';
 
-/* Tema oscuro por defecto. La tarea 0.4 completa las variables de docs/UI_ESTILO.md. */
+/* Valores de docs/UI_ESTILO.md. Oscuro por defecto; el claro se activa con src/ui/tema.ts. */
 :root {
   color-scheme: dark;
   --fondo: #0e0f11;
-  --texto: #f4f4f2;
   --tarjeta: #1a1c1f;
   --elevado: #25282c;
+  --texto: #f4f4f2;
+  --texto2: #a9adb2;
+  --linea: rgba(255, 255, 255, 0.1);
+  --relleno: rgba(255, 255, 255, 0.09);
   --acento: #ede8df;
   --sobre-acento: #17191c;
+  --bien: #5cc98a;
+  --aviso: #f0b45a;
+  --error: #ff6b5e;
+  /* Interruptor apagado y riel del deslizador: se distinguen de la tarjeta sin usar color. */
+  --apagado: #6c7177;
+  /* Opción activa del segmentado: --elevado no se distingue de --relleno sobre --fondo. */
+  --pastilla: #3a3e43;
+  --translucido: rgba(26, 28, 31, 0.72);
+  --sombra: 0 8px 30px rgba(0, 0, 0, 0.35);
 }
 
-body {
-  background: var(--fondo);
-  color: var(--texto);
-  font-family: -apple-system, BlinkMacSystemFont, 'Inter', system-ui, sans-serif;
+:root[data-tema='claro'] {
+  color-scheme: light;
+  --fondo: #f2f2f3;
+  --tarjeta: #ffffff;
+  --elevado: #ffffff;
+  --texto: #1a1c1f;
+  --texto2: #5f6368;
+  --linea: rgba(20, 22, 25, 0.14);
+  --relleno: rgba(20, 22, 25, 0.08);
+  --acento: #1f2226;
+  --sobre-acento: #ffffff;
+  --bien: #1e7b34;
+  --aviso: #8a5200;
+  --error: #c4210f;
+  --apagado: #8b8f94;
+  --pastilla: #ffffff;
+  --translucido: rgba(255, 255, 255, 0.78);
+  --sombra: 0 8px 30px rgba(20, 22, 25, 0.16);
+}
+
+@theme inline {
+  --color-fondo: var(--fondo);
+  --color-tarjeta: var(--tarjeta);
+  --color-elevado: var(--elevado);
+  --color-texto: var(--texto);
+  --color-texto2: var(--texto2);
+  --color-linea: var(--linea);
+  --color-relleno: var(--relleno);
+  --color-acento: var(--acento);
+  --color-sobre-acento: var(--sobre-acento);
+  --color-bien: var(--bien);
+  --color-aviso: var(--aviso);
+  --color-error: var(--error);
+  --color-apagado: var(--apagado);
+  --color-pastilla: var(--pastilla);
+  --shadow-flotante: var(--sombra);
+  --text-titulo: 22px;
+  --text-minimo: 13px;
+  --ease-suave: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+@layer base {
+  body {
+    background: var(--fondo);
+    color: var(--texto);
+    font-family: -apple-system, BlinkMacSystemFont, 'Inter', system-ui, sans-serif;
+    font-size: 16px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--acento);
+    outline-offset: 2px;
+  }
+}
+
+/* Lo que flota sobre el plano. Solo en barras pequeñas: sobre el 3D consume. */
+@utility material {
+  background: var(--translucido);
+  backdrop-filter: blur(20px) saturate(180%);
+  box-shadow: var(--sombra);
+
+  @media (prefers-reduced-transparency: reduce) {
+    background: var(--tarjeta);
+    backdrop-filter: none;
+  }
+}
+
+@utility presionable {
+  transition:
+    scale 250ms var(--ease-suave),
+    background-color 250ms var(--ease-suave);
+
+  &:active:not(:disabled, [aria-disabled='true']) {
+    scale: 0.97;
+  }
+}
+
+/* Líneas finas con sangría entre las filas de una lista agrupada. */
+@utility lista-filas {
+  & > * {
+    position: relative;
+  }
+
+  & > * + *::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: 0;
+    left: 16px;
+    height: 1px;
+    background: var(--linea);
+  }
+}
+
+/* Entradas y salidas. Las salidas no dicen desde dónde: así siguen el arrastre del dedo. */
+@utility aparece {
+  &[data-state='open'] {
+    animation: aparecer 250ms var(--ease-suave);
+  }
+  &[data-state='closed'] {
+    animation: desaparecer 250ms var(--ease-suave) forwards;
+  }
+}
+
+@utility sube {
+  &[data-state='open'] {
+    animation: subir 350ms var(--ease-suave);
+  }
+  &[data-state='closed'] {
+    animation: bajar 300ms var(--ease-suave) forwards;
+  }
+}
+
+@keyframes aparecer {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes desaparecer {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes subir {
+  from {
+    transform: translateY(100%);
+  }
+}
+@keyframes bajar {
+  to {
+    transform: translateY(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
 /* Escena: lienzo y capa de medidas que arma src/motor. Sobre el plano no cambia con el tema. */

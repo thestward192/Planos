@@ -4,6 +4,10 @@ import { textos } from '../textos/es';
 /** El editor trae el catálogo y Three.js: se carga aparte para que la página aparezca primero. */
 const Editor = lazy(() => import('./Editor'));
 
+/** Muestra de componentes en /componentes. Solo en desarrollo: no viaja en la app publicada. */
+const Componentes = import.meta.env.DEV ? lazy(() => import('./Componentes')) : null;
+const esMuestra = window.location.pathname === '/componentes';
+
 export function App() {
   return (
     <>
@@ -15,7 +19,7 @@ export function App() {
           </p>
         }
       >
-        <Editor />
+        {Componentes && esMuestra ? <Componentes /> : <Editor />}
       </Suspense>
     </>
   );
