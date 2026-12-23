@@ -17,9 +17,9 @@ export interface Cota {
   editar?: MedidaEditable;
 }
 
-const enMetros = (n: number) => `${escribirNumero(n)} m`;
+export const enMetros = (n: number) => `${escribirNumero(n)} m`;
 
-function linea(a: Punto, b: Punto, texto: string, extra: Pick<Cota, 'destacada' | 'editar'> = {}): Cota {
+export function linea(a: Punto, b: Punto, texto: string, extra: Pick<Cota, 'destacada' | 'editar'> = {}): Cota {
   return { linea: [a, b], centro: { x: (a.x + b.x) / 2, z: (a.z + b.z) / 2 }, texto, ...extra };
 }
 

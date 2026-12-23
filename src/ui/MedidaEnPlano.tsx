@@ -15,7 +15,7 @@ export interface MedidaTocada {
 }
 
 function nombreDe(dato: DatoMedido): string {
-  if (dato.t === 'lado') return t.largoDelLado;
+  if (dato.t === 'lado' || dato.t === 'ladoDeSeccion') return t.largoDelLado;
   if (dato.t === 'distancia') return t.distanciaAlEscenario;
   if (dato.t === 'terreno') return t.medidaDelTerreno(textoDeCampo('medidas', dato.clave));
   return textoDeCampo('medidas', dato.clave);

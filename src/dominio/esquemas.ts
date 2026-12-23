@@ -87,6 +87,15 @@ const contenidoButacas = z.object({
 
 const contenidoPie = z.object({ t: z.literal('pie') });
 
+/** Lo que rodea físicamente a una sección, con sus entradas. */
+export const esquemaBorde = z.object({
+  tipo: z.enum(['cinta', 'cordon', 'valla', 'baranda']),
+  /** Índices de los lados que lo llevan, en el orden de `ladosDeForma`. */
+  lados: z.union([z.literal('todos'), z.array(entero)]),
+  /** `en`: metros desde el inicio del lado. */
+  entradas: z.array(z.object({ lado: entero, en: noNegativo, ancho: positivo })),
+});
+
 export const esquemaSector = z.object({
   ...base,
   clase: z.literal('sector'),
@@ -94,6 +103,9 @@ export const esquemaSector = z.object({
   color: z.string(),
   contenido: z.discriminatedUnion('t', [contenidoMesas, contenidoButacas, contenidoPie]).nullable(),
   precio: z.object({ por: z.enum(['mesa', 'puesto', 'persona']), monto: noNegativo }).optional(),
+  borde: esquemaBorde.optional(),
+  /** Altura del piso en metros: balcón o tarima. */
+  elevacion: noNegativo.optional(),
 });
 
 export const esquemaObjeto = z.discriminatedUnion('clase', [esquemaPieza, esquemaSector]);

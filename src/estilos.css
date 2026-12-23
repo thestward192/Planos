@@ -235,6 +235,13 @@
     stroke-width: 4;
   }
 
+  .dentro {
+    fill: none;
+    stroke: #ede8df;
+    stroke-width: 1.5;
+    stroke-dasharray: 2 5;
+  }
+
   .recuadro {
     fill: rgba(237, 232, 223, 0.14);
     stroke: #ede8df;

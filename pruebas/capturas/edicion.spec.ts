@@ -129,7 +129,9 @@ test.describe('con mouse, en pequeño', () => {
   test('traer del catálogo, avisar si queda mal puesta y mover en 3D', async ({ page }) => {
     const errores = await enPlano(page);
     await page.getByRole('tab', { name: textos.pestanas.agregar }).click();
-    const fila = await page.getByRole('button', { name: /^Mesa redonda/ }).boundingBox();
+    const enLista = page.getByRole('button', { name: /^Mesa redonda/ });
+    await enLista.scrollIntoViewIfNeeded();
+    const fila = await enLista.boundingBox();
     if (!fila) throw new Error('Falta la pieza');
     const destino = await puntoDe(page, 2.5, 5.5);
     await page.mouse.move(fila.x + 60, fila.y + 20);

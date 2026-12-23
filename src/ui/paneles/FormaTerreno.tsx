@@ -1,10 +1,10 @@
 import { Trash2 } from 'lucide-react';
 import { useStore } from 'zustand';
-import { contornoDeCaja, quitarVertice } from '../../dominio/contorno';
+import { contornoDeCaja } from '../../dominio/contorno';
 import { cajaDe, rectanguloDe } from '../../dominio/geometria';
 import type { Evento } from '../../estado/evento';
 import { textos } from '../../textos/es';
-import { mostrarAviso } from '../base/avisoActual';
+import { quitarEsquina } from '../acciones';
 import { Boton } from '../base/Boton';
 import { Interruptor } from '../base/Interruptor';
 import { Lista } from '../base/Lista';
@@ -12,16 +12,6 @@ import { Segmentado } from '../base/Segmentado';
 
 const t = textos.terreno;
 const FORMAS = (['rectangular', 'libre'] as const).map((valor) => ({ valor, texto: t.formas[valor] }));
-
-/** Quita la esquina elegida, si la forma lo permite. */
-export function quitarEsquina({ almacen, sesion }: Evento) {
-  const { vertice } = sesion.getState();
-  const { documento, cambiarDocumento } = almacen.getState();
-  if (vertice === null) return;
-  const contorno = quitarVertice(documento.terreno.contorno, vertice);
-  if (contorno) cambiarDocumento({ terreno: { ...documento.terreno, contorno } });
-  else mostrarAviso(t.noSeQuita);
-}
 
 interface Props {
   evento: Evento;

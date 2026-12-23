@@ -100,10 +100,13 @@ const distanciaALado = (p: Punto, [a, b]: [Punto, Punto]) => {
   return Math.hypot(p.x - a.x - k * dx, p.z - a.z - k * dz);
 };
 
+export const cercaDelBorde = (contorno: Punto[], p: Punto, metros: number): boolean =>
+  ladosDe(contorno).some((lado) => distanciaALado(p, lado) < metros);
+
 /** Dentro del contorno o a menos de `margen` metros de su borde. */
 export const estaDentro = (contorno: Punto[], p: Punto, margen = 0): boolean =>
   tramosDentro(contorno, 'z', p.z).some(([a, b]) => p.x >= a && p.x <= b) ||
-  (margen > 0 && ladosDe(contorno).some((lado) => distanciaALado(p, lado) < margen));
+  (margen > 0 && cercaDelBorde(contorno, p, margen));
 
 /** Si el contorno es un rectángulo derecho, su caja; si es de forma libre, null. */
 export function rectanguloDe(contorno: Punto[]): Caja | null {

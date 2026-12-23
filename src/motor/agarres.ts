@@ -1,14 +1,20 @@
 import { ladosMedidos } from '../dominio/contorno';
 import type { Lado } from '../dominio/estirar';
-import { rectanguloDe, salirDePadre } from '../dominio/geometria';
+import { enArco, enTerreno, puntosDeForma } from '../dominio/forma';
+import { cajaDe, rectanguloDe, salirDePadre } from '../dominio/geometria';
 import type { Punto } from '../dominio/tipos';
 import type { Sesion } from '../estado/sesion';
 import type { Montado } from './objetos';
+import type { SeccionMontada } from './secciones';
 
 /** Lo que se puede agarrar para cambiar una forma. */
 export type Agarre =
   | { t: 'lado'; lado: Lado }
+  /** Radio de un círculo, o el exterior de un arco. */
   | { t: 'radio' }
+  | { t: 'radioInt' }
+  /** Dónde empieza o termina un arco. */
+  | { t: 'angulo'; cual: 'desde' | 'hasta' }
   | { t: 'giro' }
   | { t: 'vertice'; indice: number }
   /** Punto medio de un lado: al moverlo nace una esquina. */
@@ -47,6 +53,41 @@ function controlesDeRectangulo(
   }));
 }
 
+/** Esquinas para mover y puntos medios para agregar. */
+const controlesDeEsquinas = (contorno: Punto[], vertice: number | null): Control[] => [
+  ...ladosMedidos(contorno).map(({ medio, desde, hasta }, indice): Control => ({
+    agarre: { t: 'medio', indice }, clase: 'control medio', punto: medio, lado: [desde, hasta],
+  })),
+  ...contorno.map((punto, indice): Control => ({
+    agarre: { t: 'vertice', indice }, clase: indice === vertice ? 'control elegido' : 'control', punto,
+  })),
+];
+
+export function controlesDeSeccion({ sector, lugar, contorno }: SeccionMontada, vertice: number | null): Control[] {
+  if (sector.bloqueado) return [];
+  const { contorno: forma } = sector;
+  const en = (x: number, z: number): Punto => enTerreno([{ x, z }], lugar)[0] ?? lugar;
+  const arriba = forma.t === 'arco' ? 0 : cajaDe(puntosDeForma(forma)).minZ;
+  const giro: Control = { agarre: { t: 'giro' }, clase: 'control girar', punto: en(0, arriba - 0.01), centro: en(0, 0), aparte: 28 };
+  if (forma.t === 'rect') return [giro, ...controlesDeRectangulo(forma, en, () => true)];
+  if (forma.t === 'circulo') return [giro, { agarre: { t: 'radio' }, clase: 'control', punto: en(forma.radio, 0), centro: en(0, 0) }];
+  if (forma.t === 'libre') return [giro, ...controlesDeEsquinas(contorno, vertice)];
+  const { radioInt, radioExt, desde, hasta } = forma;
+  const punto = (radio: number, grados: number) => {
+    const p = enArco(radio, grados);
+    return en(p.x, p.z);
+  };
+  const [medio, centro] = [(desde + hasta) / 2, (radioInt + radioExt) / 2];
+  return [
+    giro,
+    { agarre: { t: 'radio' }, clase: 'control', punto: punto(radioExt, medio) },
+    { agarre: { t: 'radioInt' }, clase: 'control', punto: punto(radioInt, medio) },
+    ...(['desde', 'hasta'] as const).map((cual): Control => ({
+      agarre: { t: 'angulo', cual }, clase: 'control', punto: punto(centro, forma[cual]),
+    })),
+  ];
+}
+
 /** Sale de las medidas que declara la pieza: ancho y fondo, o diámetro. */
 export function controlesDePieza({ def, pieza, lugar }: Montado): Control[] {
   if (pieza.bloqueado) return [];
@@ -74,12 +115,5 @@ export function controlesDeTerreno(contorno: Punto[], { terreno, vertice }: Pick
     const medidas = { ancho: caja.maxX - caja.minX, fondo: caja.maxZ - caja.minZ };
     return controlesDeRectangulo(medidas, (x, z) => ({ x: x0 + x, z: z0 + z }), () => true);
   }
-  return [
-    ...ladosMedidos(contorno).map(({ medio, desde, hasta }, indice): Control => ({
-      agarre: { t: 'medio', indice }, clase: 'control medio', punto: medio, lado: [desde, hasta],
-    })),
-    ...contorno.map((punto, indice): Control => ({
-      agarre: { t: 'vertice', indice }, clase: indice === vertice ? 'control elegido' : 'control', punto,
-    })),
-  ];
+  return controlesDeEsquinas(contorno, vertice);
 }

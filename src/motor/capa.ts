@@ -27,7 +27,7 @@ function ponerLinea(linea: SVGLineElement, a: [number, number], b: [number, numb
 
 /** Línea o figura cerrada sobre el piso. Su aspecto depende de la clase, en src/estilos.css. */
 export interface Figura {
-  clase: 'seleccion-borde' | 'seleccion' | 'problema' | 'guia' | 'recuadro';
+  clase: 'seleccion-borde' | 'seleccion' | 'problema' | 'guia' | 'recuadro' | 'dentro';
   puntos: Punto[];
 }
 

@@ -1,10 +1,9 @@
 import { unirCajas } from '../dominio/alinear';
-import { type Caja, cajaDe, type Lugar } from '../dominio/geometria';
-import { bordeDeHuella } from '../dominio/huella';
+import type { Caja, Lugar } from '../dominio/geometria';
 import { pegar, separaciones, type Separacion, type Tramo } from '../dominio/imanes';
 import { redondear } from '../dominio/numeros';
 import type { Punto } from '../dominio/tipos';
-import type { Montado } from './objetos';
+import type { Movil } from './objetos';
 
 /** Píxeles de pantalla a los que atrae una alineación, a cualquier acercamiento. */
 export const PIXELES_IMAN = 8;
@@ -14,22 +13,20 @@ export interface Ayudas {
   separaciones: Separacion[];
 }
 
-const cajaDeMontado = ({ def, pieza, lugar }: Montado) => cajaDe(bordeDeHuella(def.huella(pieza), lugar));
-
 /**
  * Un arrastre en curso: dado cuánto se movió el puntero, dice dónde queda cada pieza.
  * `movidas` empieza por la que se agarró. No toca la escena ni el documento.
  */
-export function crearArrastre(movidas: Montado[], todos: Montado[], terreno: Caja) {
-  const ids = new Set(movidas.map((m) => m.pieza.id));
-  const inicio = movidas.map((m): { id: string; lugar: Lugar } => ({ id: m.pieza.id, lugar: { ...m.lugar } }));
+export function crearArrastre(movidas: Movil[], todos: Movil[], terreno: Caja) {
+  const ids = new Set(movidas.map((m) => m.id));
+  const inicio = movidas.map((m): { id: string; lugar: Lugar } => ({ id: m.id, lugar: { ...m.lugar } }));
   const agarrada = inicio[0]?.lugar ?? { x: 0, z: 0 };
-  const caja = unirCajas(movidas.map(cajaDeMontado));
-  const quietas = todos.filter((m) => !ids.has(m.pieza.id));
-  const vecinos = quietas.map(cajaDeMontado);
+  const caja = unirCajas(movidas.map((m) => m.caja));
+  const quietas = todos.filter((m) => !ids.has(m.id) && !ids.has(m.padre ?? ''));
+  const vecinos = quietas.map((m) => m.caja);
   // La distancia de una mesa al escenario ya tiene su propia medida
-  const mesaSola = movidas.length === 1 && movidas[0]?.def.familia === 'mesas';
-  const paraSeparar = vecinos.filter((_, i) => !mesaSola || quietas[i]?.def.familia !== 'escenarios');
+  const mesaSola = movidas.length === 1 && movidas[0]?.familia === 'mesas';
+  const paraSeparar = vecinos.filter((_, i) => !mesaSola || quietas[i]?.familia !== 'escenarios');
 
   return (corrido: Punto, cuadricula: number, metrosPorPixel: number) => {
     const en = (dx: number, dz: number): Caja => ({

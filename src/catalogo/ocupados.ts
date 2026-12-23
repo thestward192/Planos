@@ -1,5 +1,6 @@
 import { lugarEnTerreno } from '../dominio/geometria';
-import type { Ocupado } from '../dominio/problemas';
+import { contornoDeSeccion } from '../dominio/forma';
+import type { Ocupado, SeccionPuesta } from '../dominio/problemas';
 import type { Documento, Pieza } from '../dominio/tipos';
 import { CATALOGO, piezaDeCatalogo } from './indice';
 
@@ -9,7 +10,16 @@ export function ocupadosDe({ objetos, orden }: Documento): Ocupado[] {
     const o = objetos[id];
     if (o?.clase !== 'pieza' || o.oculto) return [];
     const def = CATALOGO.get(o.tipo);
-    return def ? [{ id, huella: def.huella(o), lugar: lugarEnTerreno(objetos, id) }] : [];
+    return def ? [{ id, huella: def.huella(o), lugar: lugarEnTerreno(objetos, id), padre: o.padre }] : [];
+  });
+}
+
+/** Secciones visibles, con su contorno en el terreno. */
+export function seccionesDe({ objetos, orden }: Documento): SeccionPuesta[] {
+  return orden.flatMap((id) => {
+    const o = objetos[id];
+    if (o?.clase !== 'sector' || o.oculto) return [];
+    return [{ id, contorno: contornoDeSeccion(o.contorno, lugarEnTerreno(objetos, id)) }];
   });
 }
 

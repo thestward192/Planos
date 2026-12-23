@@ -2,8 +2,10 @@ import { Group, InstancedMesh, Matrix4, Quaternion, Vector3 } from 'three';
 import type { DefPieza, Grupo } from '../catalogo/contrato';
 import { CATALOGO } from '../catalogo/indice';
 import type { Kit } from '../catalogo/kit/kit';
-import { type Lugar, lugarEnTerreno } from '../dominio/geometria';
-import type { Documento, Pieza } from '../dominio/tipos';
+import { aSuPadre, type Caja, cajaDe, estaDentro, type Lugar, lugarEnTerreno } from '../dominio/geometria';
+import { bordeDeHuella } from '../dominio/huella';
+import type { Documento, Pieza, Punto, Sector } from '../dominio/tipos';
+import { crearSecciones, type SeccionMontada } from './secciones';
 
 export interface Montado {
   pieza: Pieza;
@@ -11,6 +13,18 @@ export interface Montado {
   grupo: Grupo;
   /** Posición y giro en el terreno, sumando sectores. */
   lugar: Lugar;
+  /** Altura del piso: la de la sección que la contiene. */
+  piso: number;
+}
+
+/** Lo que se puede arrastrar y con lo que se alinea: una pieza o una sección. */
+export interface Movil {
+  id: string;
+  familia: DefPieza['familia'] | 'seccion';
+  padre: string | null;
+  bloqueado: boolean;
+  lugar: Lugar;
+  caja: Caja;
 }
 
 const Y = new Vector3(0, 1, 0);
@@ -52,6 +66,10 @@ export function crearObjetos(kit: Kit) {
   /** Pieza que se está trayendo del catálogo. Se ve, pero no es del documento. */
   let muestra: Montado | null = null;
 
+  const secciones = crearSecciones(raiz, kit);
+  /** Los del documento que se está mostrando. */
+  let guardados: Documento['objetos'] = {};
+
   function quitar({ grupo }: Montado) {
     raiz.remove(grupo.raiz);
     kit.liberarPieza(grupo.raiz);
@@ -65,20 +83,61 @@ export function crearObjetos(kit: Kit) {
     return grupo;
   }
 
-  function colocar({ grupo }: Montado, lugar: Lugar) {
-    grupo.raiz.position.set(lugar.x, 0, lugar.z);
+  const pisoDe = (padre: string | null) => (padre === null ? 0 : secciones.buscar(padre)?.sector.elevacion ?? 0);
+
+  function colocar({ grupo, piso }: Montado, lugar: Lugar) {
+    grupo.raiz.position.set(lugar.x, piso, lugar.z);
     grupo.raiz.rotation.y = aRadianes(lugar.giro);
+  }
+
+  const lista = () => [...montados.values()].filter((m) => !m.pieza.oculto);
+  const movilDePieza = ({ pieza, def, lugar }: Montado): Movil => ({
+    id: pieza.id, familia: def.familia, padre: pieza.padre, bloqueado: pieza.bloqueado, lugar,
+    caja: cajaDe(bordeDeHuella(def.huella(pieza), lugar)),
+  });
+  const movilDeSeccion = ({ sector, lugar, contorno }: SeccionMontada): Movil => ({
+    id: sector.id, familia: 'seccion', padre: sector.padre, bloqueado: sector.bloqueado, lugar, caja: cajaDe(contorno),
+  });
+
+  /** Mueve la sección y todo lo que tiene adentro. */
+  function moverSeccion({ sector }: SeccionMontada, lugar: Lugar) {
+    secciones.poner(sector, lugar);
+    const objetos = { ...guardados, [sector.id]: { ...sector, ...aSuPadre(guardados, sector.id, lugar), giro: lugar.giro } };
+    for (const m of montados.values()) {
+      if (m.pieza.padre !== sector.id) continue;
+      m.lugar = lugarEnTerreno(objetos, m.pieza.id);
+      colocar(m, m.lugar);
+    }
   }
 
   return {
     raiz,
     /** En el orden del documento, sin lo oculto. */
-    lista: () => [...montados.values()].filter((m) => !m.pieza.oculto),
+    lista,
+    secciones: secciones.lista,
+    buscarSeccion: secciones.buscar,
+    /** Sección debajo de un punto del terreno; si hay varias, la que se ve encima. */
+    seccionEn: (p: Punto) => secciones.lista().findLast((s) => estaDentro(s.contorno, p)),
+    moviles: () => [...secciones.lista().map(movilDeSeccion), ...lista().map(movilDePieza)],
+    movil(id: string): Movil | undefined {
+      const pieza = montados.get(id);
+      if (pieza) return movilDePieza(pieza);
+      const seccion = secciones.buscar(id);
+      return seccion && movilDeSeccion(seccion);
+    },
+    /** Cambia el dibujo de una sección sin tocar el documento. `sincronizar` lo deshace. */
+    ponerSeccion: (sector: Sector, lugar: Lugar) => { secciones.poner(sector, lugar); },
+    actualizar: secciones.actualizar,
     buscar: (id: string) => montados.get(id),
     /** Cuántas veces se construyó geometría. Sirve para comprobar que mover no reconstruye. */
     construidas: () => construidas,
 
     sincronizar(doc: Documento) {
+      guardados = doc.objetos;
+      secciones.sincronizar(doc.orden.flatMap((id) => {
+        const sector = doc.objetos[id];
+        return sector?.clase === 'sector' ? [{ sector, lugar: lugarEnTerreno(doc.objetos, id) }] : [];
+      }));
       const nuevos = new Map<string, Montado>();
       for (const id of doc.orden) {
         const pieza = doc.objetos[id];
@@ -90,7 +149,7 @@ export function crearObjetos(kit: Kit) {
         if (previo && !sirve) quitar(previo);
         const grupo = sirve ? previo.grupo : construir(pieza, def);
         const lugar = lugarEnTerreno(doc.objetos, id);
-        const montado = { pieza, def, grupo, lugar };
+        const montado = { pieza, def, grupo, lugar, piso: pisoDe(pieza.padre) };
         colocar(montado, lugar);
         grupo.raiz.visible = !pieza.oculto;
         nuevos.set(id, montado);
@@ -101,6 +160,8 @@ export function crearObjetos(kit: Kit) {
     /** Mueve en la escena sin tocar el documento, mientras se arrastra. `sincronizar` lo deshace. */
     ponerLugares(lugares: { id: string; lugar: Lugar }[]) {
       for (const { id, lugar } of lugares) {
+        const seccion = secciones.buscar(id);
+        if (seccion) moverSeccion(seccion, lugar);
         const montado = muestra?.pieza.id === id ? muestra : montados.get(id);
         if (!montado) continue;
         montado.lugar = lugar;
@@ -112,21 +173,23 @@ export function crearObjetos(kit: Kit) {
       const previo = montados.get(pieza.id);
       if (!previo) return;
       quitar(previo);
-      const montado = { pieza, def: previo.def, grupo: construir(pieza, previo.def), lugar };
+      const montado = { pieza, def: previo.def, grupo: construir(pieza, previo.def), lugar, piso: previo.piso };
       colocar(montado, lugar);
       montados.set(pieza.id, montado);
     },
     muestra: () => muestra,
+    movilDeMuestra: () => muestra && movilDePieza(muestra),
     ponerMuestra(pieza: Pieza | null): Montado | null {
       if (muestra) quitar(muestra);
       const def = pieza && CATALOGO.get(pieza.tipo);
-      muestra = def ? { pieza, def, grupo: construir(pieza, def), lugar: { x: 0, z: 0, giro: 0 } } : null;
+      muestra = def ? { pieza, def, grupo: construir(pieza, def), lugar: { x: 0, z: 0, giro: 0 }, piso: 0 } : null;
       return muestra;
     },
     liberar() {
       if (muestra) quitar(muestra);
       montados.forEach(quitar);
       montados.clear();
+      secciones.liberar();
     },
   };
 }

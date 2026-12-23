@@ -55,9 +55,9 @@ export function crearSeguidor({ objetos, sesion, puntero, terreno, activa, alMov
         return false;
       }
       if (traida?.tipo !== tipo) {
-        const muestra = objetos.ponerMuestra(piezaDeMuestra(tipo));
+        const muestra = objetos.ponerMuestra(piezaDeMuestra(tipo)) && objetos.movilDeMuestra();
         if (!muestra) return false;
-        traida = { tipo, arrastre: crearArrastre([muestra], objetos.lista(), terreno()) };
+        traida = { tipo, arrastre: crearArrastre([muestra], objetos.moviles(), terreno()) };
       }
       seguir(traida.arrastre, p, e);
       return true;

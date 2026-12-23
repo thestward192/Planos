@@ -2,6 +2,7 @@ import { freeze, type Patch } from 'immer';
 import { createStore } from 'zustand/vanilla';
 import { nuevoId } from '../dominio/codigos';
 import { esquemaCampos, esquemaObjeto } from '../dominio/esquemas';
+import type { FormaCorrida } from '../dominio/forma';
 import type { Documento, Punto } from '../dominio/tipos';
 import * as acciones from './acciones';
 import { crearHistorial, type Receta } from './historial';
@@ -24,6 +25,10 @@ export interface Almacen {
   agregarSector(datos: acciones.SectorNuevo, opciones?: Opciones): string;
   cambiarPieza(id: string, cambios: acciones.CambiosPieza, opciones?: Opciones): void;
   cambiarSector(id: string, cambios: acciones.CambiosSector, opciones?: Opciones): void;
+  /** Cambia la forma de una sección sin mover lo que tiene adentro. */
+  cambiarForma(id: string, forma: FormaCorrida, opciones?: Opciones): void;
+  /** Mete en una sección o saca de ella, sin mover en el terreno. */
+  cambiarPadre(ids: string[], padre: string | null, opciones?: Opciones): void;
   cambiarDocumento(cambios: acciones.CambiosDocumento, opciones?: Opciones): void;
   mover(movimientos: acciones.Movimiento[], opciones?: Opciones): void;
   quitar(ids: string[], hijos: 'borrar' | 'soltar', opciones?: Opciones): void;
@@ -83,6 +88,12 @@ export function crearAlmacen(inicial: Documento) {
       },
       cambiarSector(id, cambios, opciones) {
         aplicar((doc) => { acciones.cambiarSector(doc, id, cambios); }, opciones);
+      },
+      cambiarForma(id, forma, opciones) {
+        aplicar((doc) => { acciones.cambiarForma(doc, id, forma); }, opciones);
+      },
+      cambiarPadre(ids, padre, opciones) {
+        aplicar((doc) => { acciones.cambiarPadre(doc, ids, padre); }, opciones);
       },
       cambiarDocumento(cambios, opciones) {
         aplicar((doc) => { Object.assign(doc, cambios); }, opciones);

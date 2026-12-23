@@ -1,4 +1,4 @@
-import { ocupadosDe } from '../catalogo/ocupados';
+import { ocupadosDe, seccionesDe } from '../catalogo/ocupados';
 import { type Alineacion, alinear, distribuir, unirCajas } from '../dominio/alinear';
 import { aSuPadre, type Caja, cajaDe, lugarEnTerreno } from '../dominio/geometria';
 import { bordeDeHuella } from '../dominio/huella';
@@ -6,6 +6,7 @@ import { primerLugarLibre } from '../dominio/lugarLibre';
 import { redondear } from '../dominio/numeros';
 import type { Objeto, Punto } from '../dominio/tipos';
 import type { AlmacenVivo, Opciones } from './almacen';
+import { todoOcupado } from './secciones';
 import type { SesionViva } from './sesion';
 
 /** Lo que se hace con lo seleccionado, igual desde el teclado, el menú o el panel. Lo bloqueado no se toca. */
@@ -29,15 +30,20 @@ export function crearComandos(almacen: AlmacenVivo, sesion: SesionViva) {
 
   /** Las libres que ocupan espacio, con su caja. */
   function conCaja(objetos: Objeto[]): { objetos: Objeto[]; cajas: Caja[] } {
-    const cajas = new Map(ocupadosDe(doc()).map((o) => [o.id, cajaDe(bordeDeHuella(o.huella, o.lugar))]));
+    const cajas = new Map([
+      ...ocupadosDe(doc()).map((o) => [o.id, cajaDe(bordeDeHuella(o.huella, o.lugar))] as const),
+      ...seccionesDe(doc()).map((s) => [s.id, cajaDe(s.contorno)] as const),
+    ]);
     const con = objetos.filter((o) => cajas.has(o.id));
     return { objetos: con, cajas: con.flatMap((o) => cajas.get(o.id) ?? []) };
   }
 
   return {
     elegidas,
+    /** Todo lo suelto; dentro de una sección, todas sus mesas. */
     todas() {
-      sesion.getState().elegir(doc().orden.filter((id) => !doc().objetos[id]?.oculto));
+      const { dentro, elegir } = sesion.getState();
+      elegir(doc().orden.filter((id) => !doc().objetos[id]?.oculto && doc().objetos[id]?.padre === dentro));
     },
     mover(x: number, z: number, opciones?: Opciones) {
       const objetos = libres();
@@ -57,15 +63,17 @@ export function crearComandos(almacen: AlmacenVivo, sesion: SesionViva) {
         const caja = unirCajas(cajas);
         const centro = { x: (caja.minX + caja.maxX) / 2, z: (caja.minZ + caja.maxZ) / 2 };
         const huella = { forma: { t: 'rect' as const, ancho: caja.maxX - caja.minX, fondo: caja.maxZ - caja.minZ } };
-        const libre = primerLugarLibre(doc().terreno.contorno, ocupadosDe(doc()), huella, centro);
+        const libre = primerLugarLibre(doc().terreno.contorno, todoOcupado(doc()), huella, centro);
         if (libre) paso = { x: redondear(libre.x - centro.x, 3), z: redondear(libre.z - centro.z, 3) };
       }
       sesion.getState().elegir(almacen.getState().duplicar(objetos.map((o) => o.id), paso));
     },
-    /** Devuelve lo que se borró, para el aviso. */
-    eliminar(): Objeto[] {
+    /** Si alguna sección de las que se van a eliminar tiene algo adentro. */
+    tieneMesas: () => libres().some((s) => Object.values(doc().objetos).some((o) => o.padre === s.id)),
+    /** `hijos` es qué pasa con lo que hay dentro de una sección. Devuelve lo que se borró, para el aviso. */
+    eliminar(hijos: 'borrar' | 'soltar' = 'borrar'): Objeto[] {
       const objetos = libres();
-      if (objetos.length > 0) almacen.getState().quitar(objetos.map((o) => o.id), 'borrar');
+      if (objetos.length > 0) almacen.getState().quitar(objetos.map((o) => o.id), hijos);
       return objetos;
     },
     bloquear(bloqueado: boolean) {

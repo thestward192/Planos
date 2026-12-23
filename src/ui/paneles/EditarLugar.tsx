@@ -83,7 +83,8 @@ export function EditarLugar({ evento, alElegir, alAjustar, alCambiarTerreno }: P
       <Lista titulo={t.piezas}>
         {orden.map((id) => {
           const objeto = objetos[id];
-          if (objeto?.clase !== 'pieza') return null;
+          // Lo que está dentro de una sección se ve al abrirla
+          if (!objeto || objeto.padre !== null) return null;
           return <Fila key={id} etiqueta={objeto.nombre} valor={objeto.codigo} abre alTocar={() => { alElegir([id]); }} />;
         })}
         {orden.length === 0 && <p className="px-4 py-3 text-texto2">{t.sinPiezas}</p>}

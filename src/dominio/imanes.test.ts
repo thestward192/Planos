@@ -49,7 +49,7 @@ describe('buscarProblemas', () => {
 
   test('tocarse no es encimarse', () => {
     expect(buscarProblemas(lote, [en('a', 0, 0), en('b', 2, 0)]).size).toBe(0);
-    expect(buscarProblemas(lote, [en('a', 0, 0), en('b', 1.9, 0)]).get('b')).toEqual({ encimadaCon: ['a'], fuera: false });
+    expect(buscarProblemas(lote, [en('a', 0, 0), en('b', 1.9, 0)]).get('b')).toMatchObject({ encimadaCon: ['a'], fuera: false });
   });
 
   test('en diagonal, las cajas se tocan pero las mesas no', () => {

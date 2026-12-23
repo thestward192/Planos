@@ -1,6 +1,4 @@
-import { aSuPadre, type Caja, cajaDe } from '../dominio/geometria';
-import { bordeDeHuella } from '../dominio/huella';
-import { chocanCajas } from '../dominio/problemas';
+import { type Caja, cajaDe } from '../dominio/geometria';
 import type { Punto } from '../dominio/tipos';
 import type { AlmacenVivo } from '../estado/almacen';
 import type { MedidaEditable } from '../estado/medidas';
@@ -14,11 +12,13 @@ import type { Objetos } from './objetos';
 import { esEditable } from './poses';
 import type { Puntero } from './puntero';
 import type { Seguidor } from './seguidor';
+import { enRecuadro, guardarLugares } from './soltar';
 import { esDeUnControl } from './teclas';
 
 /** Píxeles que se puede mover un clic o un toque sin que cuente como arrastre. */
 const TEMBLOR = { mouse: 4, dedo: 10 };
 const TOQUE_SOSTENIDO = 500;
+const DOBLE_TOQUE = 400;
 
 interface Gesto {
   /** `toque`: la cámara se encarga del movimiento y aquí solo importa si fue un clic. */
@@ -67,12 +67,14 @@ export function crearEdicion({
   let espacio = false;
   let reenviando = false;
   let sostenido = 0;
+  // Último toque, para reconocer el doble
+  let previo = { id: '', hora: 0 };
   let derecho: PointerEvent | null = null;
 
   const enPlano = () => camaras.vista() === 'plano';
   const activa = () => esEditable(camaras.vista()) && !camaras.enTransicion();
   const estaElegida = (id: string) => sesion.getState().seleccion.includes(id);
-  const bloqueada = (id: string) => objetos.buscar(id)?.pieza.bloqueado ?? true;
+  const bloqueada = (id: string) => objetos.movil(id)?.bloqueado ?? true;
 
   /** Suelta el gesto y deja todo como estaba. */
   function cancelar() {
@@ -110,7 +112,7 @@ export function crearEdicion({
       sesion.getState().elegir(g.sumar ? [...sesion.getState().seleccion, g.tocada] : [g.tocada]);
     }
     const ids = [g.tocada, ...sesion.getState().seleccion.filter((id) => id !== g.tocada && !bloqueada(id))];
-    g.arrastre = crearArrastre(ids.flatMap((id) => objetos.buscar(id) ?? []), objetos.lista(), terreno());
+    g.arrastre = crearArrastre(ids.flatMap((id) => objetos.movil(id) ?? []), objetos.moviles(), terreno());
   }
 
   function mover(g: Gesto, e: PointerEvent) {
@@ -128,7 +130,9 @@ export function crearEdicion({
   }
 
   function tocar({ tocada, sumar, agarre, puntero: e }: Gesto) {
-    const { elegir, alternar, ponerVertice } = sesion.getState();
+    const { elegir, alternar, ponerVertice, entrar, dentro } = sesion.getState();
+    const doble = previo.id === tocada && e.timeStamp - previo.hora < DOBLE_TOQUE;
+    previo = { id: tocada ?? '', hora: e.timeStamp };
     ponerVertice(agarre?.t === 'vertice' ? agarre.indice : null);
     if (agarre?.t === 'vertice') return;
     const medida = sumar ? null : apuntado.medida(e);
@@ -138,33 +142,29 @@ export function crearEdicion({
     }
     if (agarre) return;
     if (tocada === null) {
-      if (!sumar) elegir([]);
+      if (dentro !== null && apuntado.seccionEn(e) !== dentro) entrar(null);
+      else if (!sumar) elegir([]);
+    } else if (doble && objetos.buscarSeccion(tocada)) {
+      entrar(tocada);
+      const adentro = apuntado.pieza(e);
+      if (adentro) elegir([adentro.id]);
     } else if (sumar) alternar(tocada);
     else elegir([tocada]);
   }
 
   function terminar(g: Gesto) {
-    if (g.agarre) {
-      gesto = null;
-      ajustador.guardar();
-      alMover();
-      return;
-    }
-    const { documento, mover: guardar } = almacen.getState();
-    if (g.arrastre) {
-      const movidas = objetos.lista().filter((m) => estaElegida(m.pieza.id) && !m.pieza.bloqueado);
+    const { seleccion, dentro, elegir } = sesion.getState();
+    if (g.agarre || g.arrastre) {
       gesto = null;
       seguidor.quitarAyudas();
-      guardar(movidas.map(({ pieza, lugar }) => ({ id: pieza.id, ...aSuPadre(documento.objetos, pieza.id, lugar) })));
+      ajustador.guardar();
+      if (g.arrastre) guardarLugares(almacen, objetos, seleccion);
       alMover();
       return;
     }
     if (recuadro) {
-      const zona = recuadro;
-      const dentro = objetos.lista()
-        .filter((m) => !m.pieza.bloqueado && chocanCajas(zona, cajaDe(bordeDeHuella(m.def.huella(m.pieza), m.lugar))))
-        .map((m) => m.pieza.id);
-      sesion.getState().elegir(g.sumar ? [...new Set([...sesion.getState().seleccion, ...dentro])] : dentro);
+      const tomadas = enRecuadro(objetos, recuadro, dentro);
+      elegir(g.sumar ? [...new Set([...seleccion, ...tomadas])] : tomadas);
     }
     cancelar();
   }
@@ -175,9 +175,9 @@ export function crearEdicion({
     dedos.add(e.pointerId);
     derecho = e.button === 2 ? e : null;
     if (dedos.size > 1) {
-      const previo = gesto;
+      const anterior = gesto;
       cancelar();
-      if (previo && previo.tipo !== 'toque') pasarACamara(previo.ultimo);
+      if (anterior && anterior.tipo !== 'toque') pasarACamara(anterior.ultimo);
       return;
     }
     if (!activa() || seguidor.trayendo() || e.button !== 0) return;

@@ -2,8 +2,8 @@ import { Tabs } from 'radix-ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from 'zustand';
 import type { DefPieza } from '../catalogo/contrato';
-import { CATALOGO, piezaDeCatalogo } from '../catalogo/indice';
-import { agregarDelCatalogo } from '../estado/colocar';
+import { CATALOGO } from '../catalogo/indice';
+import { agregarDelCatalogo, agregarEn, agregarSeccion, type TipoSeccion } from '../estado/secciones';
 import { abrirEvento } from '../estado/evento';
 import type { Motor } from '../motor/motor';
 import { esEditable, type Vista } from '../motor/poses';
@@ -22,8 +22,10 @@ import { MedidaEnPlano, type MedidaTocada } from './MedidaEnPlano';
 import { Agregar } from './paneles/Agregar';
 import { EditarLugar } from './paneles/EditarLugar';
 import { EditarPieza } from './paneles/EditarPieza';
+import { EditarSeccion } from './paneles/EditarSeccion';
 import { EditarVarias } from './paneles/EditarVarias';
 import type { Destino } from './paneles/FilaPieza';
+import { PreguntaEliminar } from './PreguntaEliminar';
 import { SelectorVista } from './SelectorVista';
 import { useAtajos } from './useAtajos';
 import { PANTALLA_ANCHA, useMedio } from './useMedio';
@@ -95,8 +97,15 @@ export default function Editor() {
     avisarCambio(almacen, texto);
   };
   const agregar = (def: DefPieza) => {
-    const { id, cabe } = agregarDelCatalogo(almacen, def);
+    const { id, cabe } = agregarDelCatalogo(almacen, def, sesion.getState().dentro);
     recienAgregada(id, cabe ? textos.agregar.agregada(def.nombre) : textos.agregar.sinEspacio(def.nombre));
+  };
+  /** Una sección se configura apenas se crea: el panel pasa a Editar. */
+  const agregarNueva = (tipo: TipoSeccion) => {
+    const nombre = textos.seccion.nuevas[tipo];
+    const { id, cabe } = agregarSeccion(almacen, tipo, nombre);
+    elegir([id]);
+    avisarCambio(almacen, cabe ? textos.agregar.agregada(nombre) : textos.agregar.sinEspacio(nombre));
   };
   const destino = useMemo((): Destino => ({
     mover: (def, e) => motor?.traer(def.tipo, e) ?? false,
@@ -104,7 +113,7 @@ export default function Editor() {
     soltar(def) {
       const punto = motor?.soltarTraida();
       if (!punto) return;
-      const id = almacen.getState().agregarPieza({ ...piezaDeCatalogo(def.tipo), ...punto });
+      const id = agregarEn(almacen, def, punto);
       sesion.getState().elegir([id]);
       setPestana('agregar');
     },
@@ -113,10 +122,12 @@ export default function Editor() {
   const pestanas = <Pestanas nombre={textos.editor.panel} opciones={PESTANAS} valor={pestana} />;
   const contenido = (
     <div ref={panel} tabIndex={-1} className="outline-none">
-      <Tabs.Content value="agregar" className="grid gap-6"><Agregar alAgregar={agregar} destino={destino} /></Tabs.Content>
+      <Tabs.Content value="agregar" className="grid gap-6"><Agregar alAgregar={agregar} alAgregarSeccion={agregarNueva} destino={destino} /></Tabs.Content>
       <Tabs.Content value="editar" className="grid gap-6">
         {unico?.clase === 'pieza' ? (
           <EditarPieza key={unico.id} evento={evento} documento={documento} pieza={unico} alElegir={elegir} />
+        ) : unico ? (
+          <EditarSeccion key={unico.id} evento={evento} documento={documento} sector={unico} alElegir={elegir} />
         ) : elegidos.length > 1 ? (
           <EditarVarias evento={evento} objetos={elegidos} alElegir={elegir} />
         ) : (
@@ -175,6 +186,7 @@ export default function Editor() {
           )}
         </main>
       </div>
+      <PreguntaEliminar evento={evento} />
       <Avisos />
     </Tabs.Root>
   );

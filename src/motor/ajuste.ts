@@ -8,10 +8,11 @@ import type { Pieza, Punto } from '../dominio/tipos';
 import type { AlmacenVivo } from '../estado/almacen';
 import type { SesionViva } from '../estado/sesion';
 import type { Agarre } from './agarres';
+import { ajustarSeccion } from './ajusteSeccion';
 import { PIXELES_IMAN } from './arrastre';
 import type { Montado, Objetos } from './objetos';
 
-const GIRO = 15;
+export const GIRO = 15;
 
 /** Lo que se ve mientras se ajusta, antes de guardarlo. */
 export interface EnVivo {
@@ -20,7 +21,7 @@ export interface EnVivo {
   guias: Tramo[];
 }
 
-interface Paso {
+export interface Paso {
   /** Dónde está el puntero y cuánto se corrió desde que se agarró. Metros en el terreno. */
   punto: Punto;
   corrido: Punto;
@@ -30,7 +31,7 @@ interface Paso {
   metrosPorPixel: number;
 }
 
-interface Ajuste {
+export interface Ajuste {
   mover: (paso: Paso) => EnVivo;
   guardar: () => void;
 }
@@ -180,7 +181,8 @@ export function crearAjustador({ objetos, almacen, sesion, alMover }: Entrada) {
     empezar(agarre: Agarre) {
       const [id] = sesion.getState().seleccion;
       const montado = id === undefined ? undefined : objetos.buscar(id);
-      actual = montado ? dePieza(montado, agarre) : deTerreno(agarre);
+      const seccion = id === undefined ? undefined : objetos.buscarSeccion(id);
+      actual = seccion ? ajustarSeccion(seccion, agarre, { objetos, almacen, sesion, pasoDe }) : montado ? dePieza(montado, agarre) : deTerreno(agarre);
     },
     mover(paso: Paso) {
       if (!actual) return;

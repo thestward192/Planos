@@ -1,6 +1,7 @@
-import { ChevronLeft, Copy, Trash2 } from 'lucide-react';
+import { ChevronLeft, Copy, LogOut, Trash2 } from 'lucide-react';
 import { CATALOGO } from '../../catalogo/indice';
-import { ocupadosDe } from '../../catalogo/ocupados';
+import { ocupadosDe, seccionesDe } from '../../catalogo/ocupados';
+import { puntosDeForma } from '../../dominio/forma';
 import { cajaDe } from '../../dominio/geometria';
 import { buscarProblemas } from '../../dominio/problemas';
 import type { Documento, Pieza } from '../../dominio/tipos';
@@ -27,12 +28,13 @@ interface Props {
 
 /** Está encimada o fuera del terreno. Es un aviso, no un error: la pieza se queda donde está. */
 function AvisosDeLugar({ documento, id }: { documento: Documento; id: string }) {
-  const problema = buscarProblemas(documento.terreno.contorno, ocupadosDe(documento)).get(id);
+  const problema = buscarProblemas(documento.terreno.contorno, ocupadosDe(documento), seccionesDe(documento)).get(id);
   const nombres = (problema?.encimadaCon ?? []).map((otro) => documento.objetos[otro]?.nombre ?? otro);
   return (
     <div role="status" className="text-sm text-error">
       {nombres.length > 0 && <p>{t.encimada(new Intl.ListFormat('es').format(nombres))}</p>}
       {problema?.fuera && <p>{t.fuera}</p>}
+      {problema?.fueraDeSeccion && <p>{textos.seccion.seSale}</p>}
     </div>
   );
 }
@@ -40,19 +42,19 @@ function AvisosDeLugar({ documento, id }: { documento: Documento; id: string }) 
 /** Se arma solo con lo que declara la pieza en el catálogo: un campo nuevo aparece sin tocar esto. */
 export function EditarPieza({ evento, documento, pieza, alElegir }: Props) {
   const { almacen, comandos } = evento;
-  const { cambiarPieza, mover, cerrarGrupo } = almacen.getState();
+  const { cambiarPieza, cambiarPadre, mover, cerrarGrupo } = almacen.getState();
   const def = CATALOGO.get(pieza.tipo);
   const { id } = pieza;
-  const caja = cajaDe(documento.terreno.contorno);
+  const padre = pieza.padre === null ? undefined : documento.objetos[pieza.padre];
+  const seccion = padre?.clase === 'sector' ? padre : undefined;
+  const caja = cajaDe(seccion ? puntosDeForma(seccion.contorno) : documento.terreno.contorno);
 
   // Las que caben según la pieza: se le piden de más y ella pone su límite.
   const { asientos } = pieza;
   const caben = asientos && def?.asientos ? def.asientos({ ...pieza, asientos: { ...asientos, cantidad: 9999 } }).length : 0;
 
-  // El terreno puede no estar centrado en el origen; dentro de un sector ya es relativo a él
-  const centro = pieza.padre === null
-    ? { x: (caja.minX + caja.maxX) / 2, z: (caja.minZ + caja.maxZ) / 2 }
-    : { x: 0, z: 0 };
+  // Se mide desde el centro del terreno, que puede no ser el origen, o desde el de su sección
+  const centro = seccion ? { x: 0, z: 0 } : { x: (caja.minX + caja.maxX) / 2, z: (caja.minZ + caja.maxZ) / 2 };
   const posicion = (eje: 'x' | 'z', etiqueta: string, min: number, max: number) => (
     <Medida
       etiqueta={etiqueta}
@@ -70,11 +72,11 @@ export function EditarPieza({ evento, documento, pieza, alElegir }: Props) {
       <div>
         <button
           type="button"
-          onClick={() => { alElegir([]); }}
+          onClick={() => { alElegir(seccion ? [seccion.id] : []); }}
           className="-ml-1 flex min-h-11 items-center gap-1 rounded-lg pr-3 text-texto2"
         >
           <ChevronLeft size={20} aria-hidden />
-          {t.volver}
+          {seccion?.nombre ?? t.volver}
         </button>
         <h2 className="text-titulo font-bold">{pieza.nombre}</h2>
         <AvisosDeLugar documento={documento} id={id} />
@@ -85,6 +87,9 @@ export function EditarPieza({ evento, documento, pieza, alElegir }: Props) {
         <CampoTexto etiqueta={t.nombre} valor={pieza.nombre} alCambiar={(nombre) => { cambiarPieza(id, { nombre }); }} />
         <Fila etiqueta={t.codigo} valor={pieza.codigo} />
       </Lista>
+      {seccion && (
+        <Boton icono={LogOut} onClick={() => { cambiarPadre([id], null); }}>{textos.seccion.sacar}</Boton>
+      )}
       <Lista pie={t.bloqueadaPie}>
         <Interruptor etiqueta={t.bloqueada} activo={pieza.bloqueado} alCambiar={comandos.bloquear} />
       </Lista>

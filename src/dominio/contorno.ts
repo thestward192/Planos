@@ -29,13 +29,13 @@ export function seCruza(contorno: Punto[]): boolean {
 }
 
 /** Forma que sirve de terreno: sin cruces, sin lados diminutos y dentro de los límites. */
-export function contornoValido(contorno: Punto[]): boolean {
+export function contornoValido(contorno: Punto[], limites: { min: number; max: number } = TERRENO): boolean {
   if (contorno.length < 3 || seCruza(contorno)) return false;
   const { minX, maxX, minZ, maxZ } = cajaDe(contorno);
   const tamanos = [maxX - minX, maxZ - minZ];
-  return tamanos.every((t) => t >= TERRENO.min && t <= TERRENO.max) &&
+  return tamanos.every((t) => t >= limites.min && t <= limites.max) &&
     ladosDe(contorno).every(([a, b]) => largo(a, b) >= LADO_MINIMO) &&
-    Math.abs(area2(contorno)) / 2 >= 1;
+    Math.abs(area2(contorno)) / 2 >= 0.5;
 }
 
 export const moverVertice = (contorno: Punto[], indice: number, { x, z }: Punto): Punto[] =>
@@ -46,18 +46,20 @@ export const agregarVertice = (contorno: Punto[], indice: number, punto: Punto):
   contorno.toSpliced(indice + 1, 0, punto);
 
 /** Null si ya no se puede quitar: quedan tres, o la forma se cruzaría. */
-export function quitarVertice(contorno: Punto[], indice: number): Punto[] | null {
+export function quitarVertice(contorno: Punto[], indice: number, limites?: { min: number; max: number }): Punto[] | null {
   const nuevo = contorno.toSpliced(indice, 1);
-  return contornoValido(nuevo) ? nuevo : null;
+  return contornoValido(nuevo, limites) ? nuevo : null;
 }
 
 /** Cambia el largo de un lado moviendo la esquina donde termina. Null si la forma se cruzaría. */
-export function ponerLargo(contorno: Punto[], indice: number, metros: number): Punto[] | null {
+export function ponerLargo(
+  contorno: Punto[], indice: number, metros: number, limites?: { min: number; max: number },
+): Punto[] | null {
   const [a, b] = ladosDe(contorno)[indice] ?? [];
   if (!a || !b) return null;
   const k = metros / largo(a, b);
   const nuevo = moverVertice(contorno, (indice + 1) % contorno.length, { x: a.x + (b.x - a.x) * k, z: a.z + (b.z - a.z) * k });
-  return contornoValido(nuevo) ? nuevo : null;
+  return contornoValido(nuevo, limites) ? nuevo : null;
 }
 
 /** Rectángulo con ese centro. */

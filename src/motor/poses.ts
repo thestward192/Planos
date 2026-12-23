@@ -51,7 +51,7 @@ function poseSentado(e: Encuadre): Pose | null {
   if (!montado || !asiento) return null;
   return {
     // Un poco detrás del centro de la silla, donde van los ojos
-    posicion: alTerreno(V(asiento.x * 1.06, OJOS_SENTADO, asiento.z * 1.06), montado.lugar),
+    posicion: alTerreno(V(asiento.x * 1.06, OJOS_SENTADO + montado.piso, asiento.z * 1.06), montado.lugar),
     mira: escena(e).mira,
     lente: 60,
   };

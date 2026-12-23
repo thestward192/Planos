@@ -1,8 +1,7 @@
 import { useEffect } from 'react';
 import type { Evento } from '../estado/evento';
 import { esDeUnControl } from '../motor/teclas';
-import { eliminarSeleccion } from './acciones';
-import { quitarEsquina } from './paneles/FormaTerreno';
+import { eliminarSeleccion, quitarEsquina } from './acciones';
 
 const PASO = 0.25;
 const PASO_GRANDE = 1;
@@ -33,14 +32,19 @@ export function useAtajos(evento: Evento, editable: boolean) {
 
     function sola(e: KeyboardEvent, tecla: string): boolean {
       if (!editable) return false;
-      const { seleccion, terreno, vertice, ponerTerreno } = sesion.getState();
+      const { seleccion, terreno, vertice, dentro, ponerTerreno, elegir } = sesion.getState();
       const borra = e.key === 'Delete' || e.key === 'Backspace';
-      if (terreno && borra && vertice !== null) {
+      if (borra && vertice !== null) {
         quitarEsquina(evento);
         return true;
       }
       if (terreno && e.key === 'Escape') {
         ponerTerreno(null);
+        return true;
+      }
+      if (dentro !== null && e.key === 'Escape') {
+        // Primero suelta la mesa; después sale a la sección
+        elegir(seleccion.length > 0 ? [] : [dentro]);
         return true;
       }
       if (seleccion.length === 0) return false;

@@ -14,9 +14,16 @@ export interface Sesion {
   varios: boolean;
   /** Ajuste del terreno en el plano: apagado, estirando el rectángulo o moviendo esquinas. */
   terreno: null | 'estirar' | 'esquinas';
-  /** Esquina del terreno elegida, para quitarla. */
+  /** Esquina elegida del terreno o de la sección seleccionada, para quitarla. */
   vertice: number | null;
+  /** Sección a la que se entró: adentro se eligen sus mesas y no la sección. */
+  dentro: string | null;
+  /** Se pidió eliminar una sección con mesas y falta decidir qué pasa con ellas. */
+  porEliminar: boolean;
+  /** Elegir algo que está dentro de una sección también entra a ella. */
   elegir(ids: readonly string[]): void;
+  entrar(seccion: string | null): void;
+  preguntarEliminar(preguntar: boolean): void;
   /** Agrega si no está; quita si ya está. */
   alternar(id: string): void;
   ponerIman(iman: Iman): void;
@@ -24,6 +31,13 @@ export interface Sesion {
   /** Ajustar el terreno suelta las piezas; elegir una pieza termina el ajuste. */
   ponerTerreno(terreno: Sesion['terreno']): void;
   ponerVertice(vertice: number | null): void;
+}
+
+/** Sección que comparten todos, o null. */
+function seccionDe(almacen: AlmacenVivo, ids: readonly string[]): string | null {
+  const { objetos } = almacen.getState().documento;
+  const padres = new Set(ids.map((id) => objetos[id]?.padre ?? null));
+  return padres.size === 1 ? [...padres][0] ?? null : null;
 }
 
 const SIN_TERRENO = { terreno: null, vertice: null };
@@ -35,26 +49,36 @@ export function crearSesion(almacen: AlmacenVivo) {
     varios: false,
     terreno: null,
     vertice: null,
+    dentro: null,
+    porEliminar: false,
     elegir(ids) {
       const { seleccion } = get();
       if (ids.length !== seleccion.length || ids.some((id, i) => id !== seleccion[i])) {
-        set({ seleccion: ids, ...(ids.length > 0 && SIN_TERRENO) });
+        set({ seleccion: ids, vertice: null, ...(ids.length > 0 && { ...SIN_TERRENO, dentro: seccionDe(almacen, ids) }) });
       }
     },
     alternar(id) {
       const { seleccion } = get();
-      set({ seleccion: seleccion.includes(id) ? seleccion.filter((s) => s !== id) : [...seleccion, id], ...SIN_TERRENO });
+      get().elegir(seleccion.includes(id) ? seleccion.filter((s) => s !== id) : [...seleccion, id]);
     },
+    entrar: (dentro) => { set({ dentro, seleccion: [], ...SIN_TERRENO }); },
+    preguntarEliminar: (porEliminar) => { set({ porEliminar }); },
     ponerIman: (iman) => { set({ iman }); },
     ponerVarios: (varios) => { set({ varios }); },
-    ponerTerreno: (terreno) => { set({ terreno, vertice: null, ...(terreno && { seleccion: [] }) }); },
+    ponerTerreno: (terreno) => { set({ terreno, vertice: null, ...(terreno && { seleccion: [], dentro: null }) }); },
     ponerVertice: (vertice) => { set({ vertice }); },
   }));
   // Lo que se borra, también al deshacer, deja de estar seleccionado
   almacen.subscribe(({ documento }, { documento: viejo }) => {
     if (documento.terreno.contorno.length !== viejo.terreno.contorno.length) sesion.getState().ponerVertice(null);
-    const { seleccion, elegir } = sesion.getState();
+    const { seleccion, elegir, dentro } = sesion.getState();
+    if (dentro !== null && !documento.objetos[dentro]) sesion.setState({ dentro: null });
     elegir(seleccion.filter((id) => documento.objetos[id]));
+    // Una mesa que se soltó en otra sección se sigue editando ahí
+    const ahora = sesion.getState();
+    if (ahora.seleccion.length === 0) return;
+    const suya = seccionDe(almacen, ahora.seleccion);
+    if (suya !== ahora.dentro) sesion.setState({ dentro: suya });
   });
   return sesion;
 }

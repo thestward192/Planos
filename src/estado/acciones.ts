@@ -6,8 +6,11 @@ import {
   seriePieza,
   tomarCodigo,
 } from '../dominio/codigos';
-import { normalizarGiro, salirDePadre } from '../dominio/geometria';
-import type { Documento, Objeto, Pieza, Punto, Sector } from '../dominio/tipos';
+import { pasarBorde } from '../dominio/borde';
+import { type FormaCorrida, recentrar } from '../dominio/forma';
+import { entrarA, lugarEnTerreno, normalizarGiro, salirDePadre } from '../dominio/geometria';
+import { redondear } from '../dominio/numeros';
+import type { Borde, Documento, Forma, Objeto, Pieza, Punto, Sector } from '../dominio/tipos';
 
 /** Cambios sobre el documento. Cada función modifica el borrador de Immer que recibe. */
 
@@ -41,7 +44,8 @@ export interface Movimiento {
 }
 
 /** Immer entrega borradores; para clonar hace falta el objeto real. */
-const aPlano = (objeto: Objeto): Objeto => (isDraft(objeto) ? current(objeto) : objeto);
+const aPlanoDe = <T extends Objeto | Forma | Borde>(valor: T): T => (isDraft(valor) ? (current(valor as object) as T) : valor);
+const aPlano = (objeto: Objeto): Objeto => aPlanoDe(objeto);
 
 function buscar(doc: Documento, id: string): Objeto {
   const objeto = doc.objetos[id];
@@ -113,6 +117,45 @@ export function mover(doc: Documento, movimientos: Movimiento[]) {
     const cambio = objeto.x !== antes.x || objeto.z !== antes.z || objeto.giro !== antes.giro;
     // Movida a mano dentro de un sector: el llenado automático ya no la toca.
     if (cambio && objeto.clase === 'pieza' && objeto.padre !== null) objeto.fijada = true;
+  }
+}
+
+/**
+ * Cambia la forma de una sección. `corrido` es dónde queda su origen, visto desde el anterior.
+ * Lo que tiene adentro no se mueve en el terreno.
+ */
+export function cambiarForma(doc: Documento, id: string, { forma, corrido }: FormaCorrida) {
+  const sector = buscar(doc, id);
+  if (sector.clase !== 'sector') throw new Error(`${sector.codigo} no es un sector`);
+  const r = recentrar(forma);
+  const total = { x: corrido.x + r.corrido.x, z: corrido.z + r.corrido.z };
+  if (sector.borde) sector.borde = pasarBorde(aPlanoDe(sector.borde), aPlanoDe(sector.contorno), r.forma, total);
+  sector.contorno = r.forma;
+  const { x, z } = salirDePadre({ ...total, giro: 0 }, sector);
+  sector.x = redondear(x, 4);
+  sector.z = redondear(z, 4);
+  for (const hijo of hijosDe(doc, id)) {
+    hijo.x = redondear(hijo.x - total.x, 4);
+    hijo.z = redondear(hijo.z - total.z, 4);
+  }
+}
+
+/** Mete objetos en una sección o los deja sueltos, sin moverlos en el terreno. Su código pasa a ser de ahí. */
+export function cambiarPadre(doc: Documento, ids: string[], padre: string | null) {
+  const nuevo = buscarPadre(doc, padre);
+  for (const id of ids) {
+    const objeto = buscar(doc, id);
+    if (objeto.padre === padre || objeto.clase !== 'pieza') continue;
+    const lugar = lugarEnTerreno(doc.objetos, id);
+    const base = nuevo && lugarEnTerreno(doc.objetos, nuevo.id);
+    const { x, z } = base ? entrarA(lugar, base) : lugar;
+    const codigo = tomarCodigo(doc, seriePieza(objeto.tipo, nuevo?.codigo ?? null), 'numeros');
+    objeto.nombre = nombreDeCopia(objeto.nombre, objeto.codigo, codigo);
+    Object.assign(objeto, {
+      padre, codigo, x: redondear(x, 4), z: redondear(z, 4), giro: normalizarGiro(lugar.giro - (base?.giro ?? 0)),
+    });
+    if (padre === null) delete objeto.fijada;
+    else objeto.fijada = true;
   }
 }
 
