@@ -74,7 +74,10 @@ export function crearKit() {
     },
     liberar() {
       for (const g of geometrias.values()) g.dispose();
-      for (const m of materiales.values()) m.dispose();
+      for (const m of materiales.values()) {
+        if (m instanceof MeshStandardMaterial) m.map?.dispose();
+        m.dispose();
+      }
     },
   };
 }

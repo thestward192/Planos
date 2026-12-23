@@ -18,7 +18,7 @@ export default definirPieza({
 ```
 El tipo exacto está en `src/catalogo/contrato.ts`. `Grupo` es `{ raiz, animar?, verHaces?, iluminacion?, mira?, vela? }`: la pieza dice dónde irían las luces y el motor pone ahí su grupo fijo. Una silla define además `partes(estilo, kit)`, que el motor repite por instancias. Geometría repetida: `kit.geo(clave, crear)`. Partes fijas de una pieza grande: `fundir()`.
 
-El panel de edición se arma solo con `medidas`, `estilos` y `opciones`. **Agregar una pieza no debe requerir cambios en la interfaz.**
+El panel de edición se arma solo con `medidas`, `estilos` y `opciones`. Sus nombres visibles van en `textos.campos` y `muestras` da los colores de cada estilo. **Agregar una pieza no debe requerir cambios en la interfaz.**
 
 Las sillas son piezas independientes: la mesa solo da las posiciones y se le puede poner cualquier silla.
 

@@ -46,6 +46,8 @@ function revisar(doc: Documento, parches: Patch[]) {
   for (const campo of campos) esquemaCampos.shape[campo].parse(doc[campo]);
 }
 
+export type AlmacenVivo = ReturnType<typeof crearAlmacen>;
+
 /** Sin React, para que lo usen el motor y la interfaz por igual. */
 export function crearAlmacen(inicial: Documento) {
   const historial = crearHistorial();

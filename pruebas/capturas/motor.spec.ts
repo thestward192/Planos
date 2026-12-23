@@ -52,7 +52,7 @@ test('las cuatro vistas responden a sus botones y se camina con el teclado', asy
       motor.cuadro(2);
       return { vista: motor.vista(), lugar: motor.informe().camara };
     });
-  const tocar = (nombre: string) => page.getByRole('button', { name: nombre, exact: true }).click();
+  const tocar = (nombre: string) => page.getByRole('radio', { name: nombre, exact: true }).click();
 
   await tocar(textos.vistas.plano);
   const plano = await camara();
@@ -62,7 +62,7 @@ test('las cuatro vistas responden a sus botones y se camina con el teclado', asy
   await tocar(textos.vistas.sentarse);
   const silla = await camara();
   expect(silla.lugar[1]).toBeCloseTo(1.22);
-  await tocar(textos.vistas.otraSilla);
+  await page.getByRole('button', { name: textos.vistas.otraSilla }).click();
   expect((await camara()).lugar).not.toEqual(silla.lugar);
 
   await tocar(textos.vistas.caminar);

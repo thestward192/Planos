@@ -2,6 +2,7 @@ import { Color, CylinderGeometry, Group, InstancedMesh, Matrix4, Mesh, MeshBasic
 import { radioDeSillas, sillasQueCaben } from '../../dominio/calculos/sillas';
 import type { Pieza } from '../../dominio/tipos';
 import { definirPieza, medida, type Asiento, type DefPieza } from '../contrato';
+import { MUESTRAS_TELA } from '../kit/colores';
 import { malla, torno, V } from '../kit/geometria';
 import { centroDeMesa, geoCopa } from '../partes/centroDeMesa';
 import { cordonVip } from '../partes/cordon';
@@ -29,6 +30,7 @@ export default definirPieza({
   nombre: 'Mesa redonda',
   medidas,
   estilos: { tela: ['coral', 'esmeralda', 'hueso', 'noche'] },
+  muestras: { tela: MUESTRAS_TELA },
   opciones: { cordon: true },
   asientoBase: { tipo: 'asiento.sillon', cantidad: 6, disposicion: 'repartidas' },
   huella: (p) => ({

@@ -57,6 +57,8 @@ export interface DefPieza {
   /** El primero de cada lista es el valor inicial. */
   estilos: Record<string, readonly [string, ...string[]]>;
   opciones: Record<string, boolean>;
+  /** Colores de muestra por estilo y valor, para elegirlos a la vista en el panel. */
+  muestras?: Record<string, Readonly<Record<string, readonly string[]>>>;
   asientoBase?: NonNullable<Pieza['asientos']>;
   huella: (p: Pieza) => Huella;
   /** Contra qué se choca al caminar. Si falta, se usa la huella. */

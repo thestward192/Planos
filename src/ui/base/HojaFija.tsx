@@ -8,7 +8,11 @@ export type AlturaHoja = (typeof ALTURAS)[number];
 /** Alto asomada, en píxeles: la agarradera y una fila. Las otras son parte del contenedor. */
 const ASOMADA = 104;
 const PARTE = { media: 0.5, completa: 0.92 };
-const ESTILO: Record<AlturaHoja, string> = { asomada: `${String(ASOMADA)}px`, media: '50%', completa: '92%' };
+export const ESTILO: Record<AlturaHoja, string> = { asomada: `${String(ASOMADA)}px`, media: '50%', completa: '92%' };
+
+/** Píxeles que tapa la hoja. Completa casi no deja ver el plano: se encuadra como si estuviera a la mitad. */
+export const tapaLaHoja = (altura: AlturaHoja, total: number) =>
+  altura === 'asomada' ? ASOMADA : total * PARTE.media;
 
 interface Props {
   titulo: string;

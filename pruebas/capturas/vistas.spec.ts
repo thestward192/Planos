@@ -18,8 +18,6 @@ test('capturas de las cinco vistas', async ({ page }) => {
       const { motor, almacen } = window.prueba;
       const { documento, cambiarDocumento } = almacen.getState();
       cambiarDocumento({ ambiente: { ...documento.ambiente, hora } });
-      // El mismo espacio que tapaba el panel del prototipo
-      motor.fijarMargenes({ izquierda: 0, derecha: 308, abajo: 0 });
       motor.seleccionar(documento.orden[vista === 'plano' || vista === 'sentarse' ? 3 : 1] ?? null);
       motor.irA(vista, true);
       motor.cuadro(0.25);

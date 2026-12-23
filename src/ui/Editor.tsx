@@ -1,87 +1,144 @@
-import { useState } from 'react';
+import { Tabs } from 'radix-ui';
+import { useEffect, useRef, useState } from 'react';
 import { useStore } from 'zustand';
+import type { DefPieza } from '../catalogo/contrato';
+import { CATALOGO } from '../catalogo/indice';
+import { agregarDelCatalogo } from '../estado/colocar';
 import { almacenDeEjemplo } from '../estado/ejemplo';
-import type { Direccion } from '../motor/controles';
 import type { Motor } from '../motor/motor';
 import type { Vista } from '../motor/poses';
 import { textos } from '../textos/es';
+import { avisarCambio } from './avisarCambio';
+import { BarraSuperior } from './BarraSuperior';
+import { Avisos } from './base/Avisos';
+import { Boton } from './base/Boton';
+import { type AlturaHoja, ESTILO, HojaFija, tapaLaHoja } from './base/HojaFija';
+import { Pestanas } from './base/Pestanas';
 import { Escena } from './Escena';
+import { Agregar } from './paneles/Agregar';
+import { EditarLugar } from './paneles/EditarLugar';
+import { EditarPieza } from './paneles/EditarPieza';
+import { SelectorVista } from './SelectorVista';
+import { useAtajos } from './useAtajos';
+import { PANTALLA_ANCHA, useMedio } from './useMedio';
 
-const VISTAS: Vista[] = ['plano', 'tres', 'caminar', 'sentarse'];
-const FLECHAS: [Direccion, string][] = [
-  ['izquierda', '←'],
-  ['adelante', '↑'],
-  ['atras', '↓'],
-  ['derecha', '→'],
-];
-const GRUPO = 'flex rounded-xl bg-(--tarjeta) p-1';
-const BOTON = 'min-h-11 min-w-11 rounded-lg px-3 aria-pressed:bg-relleno aria-pressed:font-semibold';
+const PESTANAS = (['agregar', 'editar', 'resumen'] as const).map((valor) => ({ valor, texto: textos.pestanas[valor] }));
+/** Lo que tapa abajo el selector de vista, en píxeles. */
+const BARRA_DE_VISTA = 72;
+const PRIMER_ESCENARIO = [...CATALOGO.values()].find((def) => def.familia === 'escenarios');
 
-/** Controles provisionales: los definitivos llegan en la tarea 1.1, con src/ui/base. */
+/** Pantalla principal: configuración a la izquierda (o abajo en tablet) y el plano en todo lo demás. */
 export default function Editor() {
   const [almacen] = useState(almacenDeEjemplo);
   const [motor, setMotor] = useState<Motor | null>(null);
   const [vista, setVista] = useState<Vista>('tres');
-  const ambiente = useStore(almacen, (s) => s.documento.ambiente);
-  const deDia = ambiente.hora > 6 && ambiente.hora < 18;
+  const [pestana, setPestana] = useState<string>('editar');
+  const [seleccion, setSeleccion] = useState<string | null>(null);
+  const [panelVisible, setPanelVisible] = useState(true);
+  const [altura, setAltura] = useState<AlturaHoja>('media');
+  const ancha = useMedio(PANTALLA_ANCHA);
+  const area = useRef<HTMLDivElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+
+  const contorno = useStore(almacen, (s) => s.documento.terreno.contorno);
+  const vacio = useStore(almacen, (s) => s.documento.orden.length === 0);
+  const elegido = useStore(almacen, (s) => (seleccion === null ? undefined : s.documento.objetos[seleccion]));
+  // Al deshacer puede desaparecer lo seleccionado
+  const pieza = elegido?.clase === 'pieza' ? elegido : null;
+  const idElegido = pieza?.id ?? null;
+
+  useAtajos(almacen);
+  useEffect(() => { motor?.seleccionar(idElegido); }, [motor, idElegido]);
+  useEffect(() => {
+    // Otro contenido: se ve desde arriba y, si el botón que se tocó ya no está, el foco sigue en el panel
+    panel.current?.parentElement?.scrollTo(0, 0);
+    if (document.activeElement === document.body) panel.current?.focus({ preventScroll: true });
+  }, [idElegido, pestana]);
+  useEffect(() => {
+    if (!motor) return;
+    const ajustar = () => {
+      const abajo = ancha ? 0 : tapaLaHoja(altura, area.current?.clientHeight ?? 0);
+      motor.fijarMargenes({ izquierda: 0, derecha: 0, abajo: abajo + BARRA_DE_VISTA });
+    };
+    ajustar();
+    window.addEventListener('resize', ajustar);
+    return () => { window.removeEventListener('resize', ajustar); };
+  }, [motor, ancha, altura]);
 
   const irA = (nueva: Vista) => {
     setVista(nueva);
     motor?.irA(nueva);
   };
-  const cambiarHora = () => {
-    almacen.getState().cambiarDocumento({ ambiente: { ...ambiente, hora: deDia ? 21 : 12 } });
+  const elegir = (id: string | null) => {
+    setSeleccion(id);
+    setPestana('editar');
+  };
+  const agregar = (def: DefPieza) => {
+    const { id, cabe } = agregarDelCatalogo(almacen, def);
+    setSeleccion(id);
+    avisarCambio(almacen, cabe ? textos.agregar.agregada(def.nombre) : textos.agregar.sinEspacio(def.nombre));
   };
 
+  const pestanas = <Pestanas nombre={textos.editor.panel} opciones={PESTANAS} valor={pestana} />;
+  const contenido = (
+    <div ref={panel} tabIndex={-1} className="outline-none">
+      <Tabs.Content value="agregar" className="grid gap-6"><Agregar alAgregar={agregar} /></Tabs.Content>
+      <Tabs.Content value="editar" className="grid gap-6">
+        {pieza ? (
+          <EditarPieza key={pieza.id} almacen={almacen} pieza={pieza} contorno={contorno} alElegir={elegir} />
+        ) : (
+          <EditarLugar
+            almacen={almacen}
+            alElegir={elegir}
+            alCambiarTerreno={() => { if (vista === 'plano') motor?.irA('plano'); }}
+          />
+        )}
+      </Tabs.Content>
+      <Tabs.Content value="resumen">
+        <p className="p-4 text-center text-texto2">{textos.resumen.vacio}</p>
+      </Tabs.Content>
+    </div>
+  );
+
   return (
-    <main className="relative h-dvh overflow-hidden">
-      <Escena almacen={almacen} alAbrir={setMotor} />
-      {motor && (
-        <div className="pointer-events-none absolute inset-x-0 bottom-4 flex flex-wrap justify-center gap-2 px-4 *:pointer-events-auto">
-          <div role="group" aria-label={textos.vistas.titulo} className={GRUPO}>
-            {VISTAS.map((v) => (
-              <button key={v} type="button" className={BOTON} aria-pressed={v === vista} onClick={() => { irA(v); }}>
-                {textos.vistas[v]}
-              </button>
-            ))}
-          </div>
-          <div className={GRUPO}>
-            <button type="button" className={BOTON} onClick={cambiarHora}>
-              {deDia ? textos.vistas.deNoche : textos.vistas.deDia}
-            </button>
-            {vista === 'sentarse' && (
-              <button type="button" className={BOTON} onClick={motor.otraSilla}>
-                {textos.vistas.otraSilla}
-              </button>
-            )}
-          </div>
-          {vista === 'caminar' && (
-            <div role="group" aria-label={textos.caminar.titulo} className={GRUPO}>
-              {FLECHAS.map(([direccion, flecha]) => {
-                const parar = () => { motor.caminarHacia(direccion, false); };
-                return (
-                  <button
-                    key={direccion}
-                    type="button"
-                    className={`${BOTON} touch-none select-none`}
-                    aria-label={textos.caminar[direccion]}
-                    onPointerDown={(e) => {
-                      e.currentTarget.setPointerCapture(e.pointerId);
-                      motor.caminarHacia(direccion, true);
-                    }}
-                    onPointerUp={parar}
-                    onPointerCancel={parar}
-                    onLostPointerCapture={parar}
-                    onContextMenu={(e) => { e.preventDefault(); }}
-                  >
-                    {flecha}
-                  </button>
-                );
-              })}
+    <Tabs.Root value={pestana} onValueChange={setPestana} className="flex h-dvh flex-col overflow-hidden">
+      <BarraSuperior
+        almacen={almacen}
+        panel={ancha ? { visible: panelVisible, alCambiar: setPanelVisible } : undefined}
+      />
+      <div className="flex min-h-0 grow">
+        {ancha && panelVisible && (
+          <aside aria-label={textos.editor.panel} className="flex w-[340px] shrink-0 flex-col border-r border-linea">
+            <div className="p-4">{pestanas}</div>
+            <div className="min-h-0 grow overflow-y-auto overscroll-contain px-4 pt-1 pb-6">{contenido}</div>
+          </aside>
+        )}
+        <main ref={area} className="relative min-w-0 grow overflow-hidden">
+          <Escena almacen={almacen} alAbrir={setMotor} />
+          {motor && vacio && PRIMER_ESCENARIO && (
+            <div className="material absolute top-1/4 left-1/2 grid w-72 -translate-x-1/2 gap-3 rounded-2xl p-4 text-center">
+              <p>{textos.editor.vacio}</p>
+              <Boton tipo="principal" onClick={() => { agregar(PRIMER_ESCENARIO); }}>
+                {textos.editor.agregarEscenario}
+              </Boton>
             </div>
           )}
-        </div>
-      )}
-    </main>
+          {motor && (
+            <div
+              className="pointer-events-none absolute inset-x-0"
+              style={{ bottom: ancha ? 16 : `calc(${ESTILO[altura]} + 16px)` }}
+            >
+              <SelectorVista almacen={almacen} motor={motor} vista={vista} alCambiar={irA} />
+            </div>
+          )}
+          {!ancha && (
+            <HojaFija titulo={textos.editor.panel} altura={altura} alCambiar={setAltura} cabecera={pestanas}>
+              {contenido}
+            </HojaFija>
+          )}
+        </main>
+      </div>
+      <Avisos />
+    </Tabs.Root>
   );
 }

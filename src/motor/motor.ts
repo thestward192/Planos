@@ -154,7 +154,8 @@ export function crearMotor(contenedor: HTMLElement, almacen: ReturnType<typeof c
     },
     fijarMargenes(nuevos: Margenes) {
       margenes = nuevos;
-      camaras.irA(camaras.vista(), true);
+      // Al caminar o estar sentado, abrir un panel no saca a la persona de su lugar
+      if (esEditable(camaras.vista())) camaras.irA(camaras.vista(), true);
     },
     caminarHacia: controles.caminarHacia,
     /** Datos para pruebas y rendimiento. */

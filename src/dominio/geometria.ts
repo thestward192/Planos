@@ -87,3 +87,9 @@ const distanciaALado = (p: Punto, [a, b]: [Punto, Punto]) => {
 export const estaDentro = (contorno: Punto[], p: Punto, margen = 0): boolean =>
   tramosDentro(contorno, 'z', p.z).some(([a, b]) => p.x >= a && p.x <= b) ||
   (margen > 0 && ladosDe(contorno).some((lado) => distanciaALado(p, lado) < margen));
+
+/** Si el contorno es un rectángulo derecho, su caja; si es de forma libre, null. */
+export function rectanguloDe(contorno: Punto[]): Caja | null {
+  const derecho = ladosDe(contorno).every(([a, b]) => (a.x === b.x) !== (a.z === b.z));
+  return contorno.length === 4 && derecho ? cajaDe(contorno) : null;
+}

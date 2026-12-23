@@ -16,9 +16,12 @@ const TECLAS: Record<string, Direccion> = {
   w: 'adelante', s: 'atras', a: 'izquierda', d: 'derecha',
 };
 
-const escribiendo = (e: KeyboardEvent) =>
+/** La tecla es para un campo o, si es una flecha, para un control que se maneja con flechas. */
+const esDeUnControl = (e: KeyboardEvent) =>
   e.target instanceof HTMLElement &&
-  (e.target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName));
+  (e.target.isContentEditable ||
+    e.target.matches('input, textarea, select') ||
+    (e.key.startsWith('Arrow') && e.target.matches('[role=slider], [role=radio], [role=tab], [role=menuitem]')));
 
 /** Mirar y caminar en primera persona. Seleccionar y arrastrar piezas llega en la tarea 1.2. */
 export function crearControles(
@@ -50,7 +53,7 @@ export function crearControles(
 
   window.addEventListener('keydown', (e) => {
     const direccion = TECLAS[e.key.toLowerCase()];
-    if (camaras.vista() !== 'caminar' || !direccion || e.ctrlKey || e.metaKey || e.altKey || escribiendo(e)) return;
+    if (camaras.vista() !== 'caminar' || !direccion || e.ctrlKey || e.metaKey || e.altKey || esDeUnControl(e)) return;
     activas.add(direccion);
     e.preventDefault();
   }, { signal });

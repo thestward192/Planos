@@ -11,7 +11,7 @@ import { crearPalmeras } from './vegetacion';
 export function crearEntorno(contorno: Punto[], kit: Kit) {
   const az = crearAzar(11);
   const caja = cajaDe(contorno);
-  const suelo = crearSuelo(contorno, az);
+  const suelo = crearSuelo(contorno, az, kit);
   const guirnaldas = crearGuirnaldas(caja);
   const grupo = new Group();
   grupo.add(suelo.grupo, crearPalmeras(caja, az), guirnaldas.grupo);

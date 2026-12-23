@@ -27,7 +27,7 @@ export function Avisos() {
           )}
         </Toast.Root>
       )}
-      <Toast.Viewport className="fixed top-4 left-1/2 z-50 w-max max-w-[calc(100vw-32px)] -translate-x-1/2 rounded-full" />
+      <Toast.Viewport className="fixed top-16 left-1/2 z-50 w-max max-w-[calc(100vw-32px)] -translate-x-1/2 rounded-full" />
     </Toast.Provider>
   );
 }

@@ -12,8 +12,10 @@ export const avisoActual = createStore<{ aviso: Aviso | null }>(() => ({ aviso: 
 
 let siguiente = 1;
 
-export function mostrarAviso(texto: string, alDeshacer?: () => void): void {
-  avisoActual.setState({ aviso: { id: siguiente++, texto, alDeshacer } });
+export function mostrarAviso(texto: string, alDeshacer?: () => void): number {
+  const id = siguiente++;
+  avisoActual.setState({ aviso: { id, texto, alDeshacer } });
+  return id;
 }
 
 /** Con `id` solo cierra ese aviso, por si ya salió otro. */

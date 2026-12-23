@@ -1,5 +1,6 @@
 import { BoxGeometry, BufferGeometry, CanvasTexture, DoubleSide, Float32BufferAttribute, Group, InstancedMesh, LineBasicMaterial, LineSegments, Matrix4, Mesh, MeshStandardMaterial, PlaneGeometry, RepeatWrapping, Shape, ShapeGeometry, SRGBColorSpace } from 'three';
 import { unir, V } from '../../catalogo/kit/geometria';
+import type { Kit } from '../../catalogo/kit/kit';
 import { cajaDe, estaDentro, ladosDe, tramosDentro } from '../../dominio/geometria';
 import type { Punto } from '../../dominio/tipos';
 import { type Azar, crearAzar } from './azar';
@@ -113,7 +114,8 @@ function crearZacate(contorno: Punto[], az: Azar) {
   return matas;
 }
 
-export function crearSuelo(contorno: Punto[], az: Azar) {
+/** Los materiales del piso van en el kit: pintar sus texturas tarda y no dependen del terreno. */
+export function crearSuelo(contorno: Punto[], az: Azar, kit: Kit) {
   const grupo = new Group();
   const piso = (g: BufferGeometry, m: MeshStandardMaterial, y: number) => {
     const o = new Mesh(g, m);
@@ -123,13 +125,16 @@ export function crearSuelo(contorno: Punto[], az: Azar) {
   };
   piso(
     new PlaneGeometry(800, 800).rotateX(-Math.PI / 2),
-    new MeshStandardMaterial({ map: textura([58, 74, 44], 46, [160, 160], 900), roughness: 1 }),
+    kit.material('suelo:zacate', () =>
+      new MeshStandardMaterial({ map: textura([58, 74, 44], 46, [160, 160], 900), roughness: 1 })),
     -0.03,
   );
-  const lastre = textura([112, 106, 96], 40, [1, 1], 2600);
   piso(
     geoTerreno(contorno),
-    new MeshStandardMaterial({ map: lastre, bumpMap: lastre, bumpScale: 1.5, roughness: 0.86 }),
+    kit.material('suelo:lastre', () => {
+      const lastre = textura([112, 106, 96], 40, [1, 1], 2600);
+      return new MeshStandardMaterial({ map: lastre, bumpMap: lastre, bumpScale: 1.5, roughness: 0.86 });
+    }),
     0,
   );
   const cuadricula = crearCuadricula(contorno);

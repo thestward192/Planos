@@ -1,6 +1,6 @@
 import { Group, Mesh, PlaneGeometry } from 'three';
 import { definirPieza, medida, type DefPieza } from '../contrato';
-import { coloresDeLuces } from '../kit/colores';
+import { coloresDeLuces, LUCES } from '../kit/colores';
 import { caja, fundir, V } from '../kit/geometria';
 import { crearHaz, crearPantalla } from '../kit/shaders';
 import { cabezaMovil } from '../partes/cabezaMovil';
@@ -30,6 +30,7 @@ export default definirPieza({
   nombre: 'Escenario DJ mediano',
   medidas,
   estilos: { luces: ['atardecer', 'tropical', 'hielo'] },
+  muestras: { luces: LUCES },
   opciones: {},
   huella: (p) => {
     const { ancho, fondo } = leer(p);
