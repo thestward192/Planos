@@ -1,0 +1,142 @@
+import { z } from 'zod';
+import { buscarProblemas } from './coherencia';
+
+/** Forma de los datos guardados. Los tipos de `tipos.ts` salen de aquí. Ver docs/MODELO_DATOS.md. */
+
+const metros = z.number();
+const positivo = z.number().positive();
+const noNegativo = z.number().nonnegative();
+const entero = z.int().nonnegative();
+const id = z.string().min(1);
+
+export const esquemaPunto = z.object({ x: metros, z: metros });
+
+export const esquemaForma = z.discriminatedUnion('t', [
+  z.object({ t: z.literal('rect'), ancho: positivo, fondo: positivo }),
+  z.object({ t: z.literal('circulo'), radio: positivo }),
+  z.object({
+    t: z.literal('arco'),
+    radioInt: noNegativo,
+    radioExt: positivo,
+    desde: z.number(),
+    hasta: z.number(),
+  }),
+  z.object({ t: z.literal('libre'), puntos: z.array(esquemaPunto).min(3) }),
+]);
+
+export const esquemaReglas = z.object({
+  personasPorM2: z.number().min(0.5).max(4),
+  espacioSilla: positivo,
+  fondoSilla: noNegativo,
+  pasilloMesas: noNegativo,
+  pasilloPrincipal: noNegativo,
+  distanciaEscenario: noNegativo,
+});
+
+const base = {
+  id,
+  codigo: z.string().min(1),
+  nombre: z.string(),
+  padre: id.nullable(),
+  x: metros,
+  z: metros,
+  giro: z.number(),
+  bloqueado: z.boolean(),
+  oculto: z.boolean(),
+};
+
+export const esquemaPieza = z.object({
+  ...base,
+  clase: z.literal('pieza'),
+  tipo: z.string().min(1),
+  medidas: z.record(z.string(), z.number()),
+  estilo: z.record(z.string(), z.string()),
+  opciones: z.record(z.string(), z.boolean()),
+  asientos: z.object({ tipo: z.string(), cantidad: entero, disposicion: z.string() }).optional(),
+  fijada: z.boolean().optional(),
+});
+
+const contenidoMesas = z.object({
+  t: z.literal('mesas'),
+  mesa: z.string().min(1),
+  patron: z.enum(['cuadricula', 'intercalado', 'curva']),
+  separacion: noNegativo,
+  margen: noNegativo,
+  cantidad: z.union([z.literal('maxima'), entero]),
+});
+
+const contenidoButacas = z.object({
+  t: z.literal('butacas'),
+  asiento: z.string().min(1),
+  filas: entero,
+  porFila: z.union([entero, z.array(entero)]),
+  anchoAsiento: positivo,
+  fondoFila: positivo,
+  elevacionFila: noNegativo,
+  curva: z.number(),
+  pasillos: z.array(z.object({ despuesDe: entero, ancho: positivo })),
+  numeracion: z.object({
+    filas: z.enum(['letras', 'numeros']),
+    desde: z.enum(['izquierda', 'derecha', 'centro']),
+  }),
+  excepciones: z.record(
+    z.string(),
+    z.object({ quitado: z.literal(true).optional(), tipo: z.string().optional() }),
+  ),
+});
+
+const contenidoPie = z.object({ t: z.literal('pie') });
+
+export const esquemaSector = z.object({
+  ...base,
+  clase: z.literal('sector'),
+  contorno: esquemaForma,
+  color: z.string(),
+  contenido: z.discriminatedUnion('t', [contenidoMesas, contenidoButacas, contenidoPie]).nullable(),
+  precio: z.object({ por: z.enum(['mesa', 'puesto', 'persona']), monto: noNegativo }).optional(),
+});
+
+export const esquemaObjeto = z.discriminatedUnion('clase', [esquemaPieza, esquemaSector]);
+
+/** Cada campo por separado: el almacén revisa solo los que cambiaron. */
+export const esquemaCampos = z.object({
+  version: z.literal(2),
+  id,
+  nombre: z.string(),
+  tipoLugar: z.enum(['lote', 'discoteca', 'salon', 'teatro', 'cine', 'estadio', 'blanco']),
+  terreno: z.object({
+    contorno: z.array(esquemaPunto).min(3),
+    piso: z.string(),
+    fondo: z
+      .object({
+        archivoId: id,
+        metrosPorPixel: positivo,
+        x: metros,
+        z: metros,
+        giro: z.number(),
+        opacidad: z.number().min(0).max(1),
+      })
+      .optional(),
+  }),
+  ambiente: z.object({ hora: z.number().min(0).max(24), entorno: z.string() }),
+  objetos: z.record(id, esquemaObjeto),
+  orden: z.array(id),
+  consecutivos: z.record(z.string(), entero),
+  camaras: z.array(
+    z.object({
+      id,
+      nombre: z.string(),
+      pos: z.array(z.number()).length(3),
+      mira: z.array(z.number()).length(3),
+      fov: z.number().positive().max(179),
+    }),
+  ),
+  reglas: esquemaReglas,
+});
+
+/** Documento completo, con las relaciones entre objetos revisadas. */
+export const esquemaDocumento = esquemaCampos.superRefine((doc, ctx) => {
+  for (const problema of buscarProblemas(doc)) {
+    ctx.addIssue({ code: 'custom', path: problema.ruta, message: problema.mensaje });
+  }
+});

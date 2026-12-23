@@ -11,7 +11,8 @@ interface Documento {
   terreno: { contorno: Punto[]; piso: string; fondo?: ImagenFondo };
   ambiente: { hora: number; entorno: string };       // hora: 0 a 24
   objetos: Record<string, Objeto>;
-  orden: string[];
+  orden: string[];                                   // todos los ids, también los hijos
+  consecutivos: Record<string, number>;              // último número usado por serie: { 'VIP-A/M': 5 }
   camaras: { id: string; nombre: string; pos: number[]; mira: number[]; fov: number }[];
   reglas: Reglas;                                    // ver CALCULOS.md
 }
@@ -56,11 +57,20 @@ type Forma =
 type Objeto = Pieza | Sector;
 ```
 
+Los esquemas de `src/dominio/esquemas.ts` son la fuente; los tipos salen de ahí.
+
 ## Mesas y butacas se guardan distinto
 - **Mesas** (decenas o cientos): cada una es una `Pieza` hija del sector. El llenado automático las crea y después se editan una por una. Volver a llenar reemplaza solo las que no están `fijada`.
 - **Butacas** (miles): **no** se guardan una por una. Se guarda la regla y las excepciones, y se generan siempre igual.
 
 ```ts
+interface ContenidoMesas {
+  t: 'mesas'; mesa: string;               // clave del catálogo
+  patron: 'cuadricula' | 'intercalado' | 'curva';
+  separacion: number; margen: number;
+  cantidad: 'maxima' | number;
+}
+interface ContenidoPie { t: 'pie' }       // la densidad sale de reglas
 interface ContenidoButacas {
   t: 'butacas'; asiento: string;
   filas: number; porFila: number | number[];

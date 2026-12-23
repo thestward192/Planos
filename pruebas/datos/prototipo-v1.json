@@ -1,0 +1,146 @@
+{
+  "version": 1,
+  "unidades": "metros",
+  "terreno": {
+    "ancho": 40,
+    "fondo": 30
+  },
+  "ambiente": "noche",
+  "objetos": [
+    {
+      "id": "ESC-1",
+      "pieza": "escenario-dj",
+      "posicion": {
+        "x": 0,
+        "z": -8
+      },
+      "giro": 0,
+      "medidas": {
+        "ancho": 12,
+        "fondo": 8,
+        "alto": 1.2,
+        "torre": 6.5,
+        "luces": "atardecer"
+      }
+    },
+    {
+      "id": "VIP-A/M1",
+      "pieza": "mesa-vip-redonda",
+      "posicion": {
+        "x": 2.5,
+        "z": 4.5
+      },
+      "giro": 0,
+      "medidas": {
+        "diametro": 1.5,
+        "alto": 0.75,
+        "sillas": 6,
+        "tela": "coral",
+        "cordon": true
+      },
+      "asientos": [
+        "VIP-A/M1/S1",
+        "VIP-A/M1/S2",
+        "VIP-A/M1/S3",
+        "VIP-A/M1/S4",
+        "VIP-A/M1/S5",
+        "VIP-A/M1/S6"
+      ]
+    },
+    {
+      "id": "VIP-A/M2",
+      "pieza": "mesa-vip-redonda",
+      "posicion": {
+        "x": -1.5,
+        "z": 4.5
+      },
+      "giro": 0,
+      "medidas": {
+        "diametro": 1.5,
+        "alto": 0.75,
+        "sillas": 6,
+        "tela": "coral",
+        "cordon": true
+      },
+      "asientos": [
+        "VIP-A/M2/S1",
+        "VIP-A/M2/S2",
+        "VIP-A/M2/S3",
+        "VIP-A/M2/S4",
+        "VIP-A/M2/S5",
+        "VIP-A/M2/S6"
+      ]
+    },
+    {
+      "id": "VIP-A/M3",
+      "pieza": "mesa-vip-redonda",
+      "posicion": {
+        "x": -5.5,
+        "z": 4.5
+      },
+      "giro": 30,
+      "medidas": {
+        "diametro": 1.5,
+        "alto": 0.75,
+        "sillas": 6,
+        "tela": "coral",
+        "cordon": true
+      },
+      "asientos": [
+        "VIP-A/M3/S1",
+        "VIP-A/M3/S2",
+        "VIP-A/M3/S3",
+        "VIP-A/M3/S4",
+        "VIP-A/M3/S5",
+        "VIP-A/M3/S6"
+      ]
+    }
+  ],
+  "catalogo": {
+    "escenario-dj": {
+      "nombre": "Escenario",
+      "medidas": {
+        "ancho": {
+          "min": 8,
+          "max": 18,
+          "paso": 0.5
+        },
+        "fondo": {
+          "min": 6,
+          "max": 11,
+          "paso": 0.5
+        },
+        "alto": {
+          "min": 0.6,
+          "max": 2,
+          "paso": 0.1
+        },
+        "torre": {
+          "min": 5,
+          "max": 9,
+          "paso": 0.5
+        }
+      }
+    },
+    "mesa-vip-redonda": {
+      "nombre": "Mesa VIP",
+      "medidas": {
+        "diametro": {
+          "min": 0.9,
+          "max": 2.4,
+          "paso": 0.1
+        },
+        "sillas": {
+          "min": 2,
+          "max": 12,
+          "paso": 1
+        },
+        "alto": {
+          "min": 0.6,
+          "max": 1.1,
+          "paso": 0.05
+        }
+      }
+    }
+  }
+}
