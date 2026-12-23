@@ -3,7 +3,7 @@ import { documentoNuevo } from '../dominio/documentoNuevo';
 import { textos } from '../textos/es';
 import { crearAlmacen } from './almacen';
 
-/** Escenario y tres mesas, como en las capturas aprobadas. Se usa hasta que haya proyectos (tarea 1.4). */
+/** Escenario y tres mesas, como en las capturas aprobadas. Es el ejemplo que se abre desde la lista de proyectos. */
 export function almacenDeEjemplo() {
   const almacen = crearAlmacen(documentoNuevo({ nombre: textos.ejemplo.nombre }));
   const { agregarPieza, abrir } = almacen.getState();

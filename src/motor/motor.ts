@@ -20,6 +20,7 @@ import { crearLuces } from './luces';
 import { calcularMarcas } from './marcas';
 import { crearObjetos } from './objetos';
 import { type Encuadre, esEditable, type Margenes, type Vista } from './poses';
+import { reducir } from './miniatura';
 import { crearRender } from './render';
 
 interface Entrada {
@@ -205,6 +206,19 @@ export function crearMotor(contenedor: HTMLElement, { almacen, sesion, alMenu, a
       if (esEditable(camaras.vista())) camaras.irA(camaras.vista(), true);
     },
     caminarHacia: controles.caminarHacia,
+    /**
+     * Imagen pequeña para la lista de proyectos. Al salir, `completa` pasa al 3D con todo en cuadro;
+     * si no, toma lo que se está viendo para no mover la cámara.
+     */
+    miniatura(completa: boolean): string {
+      if (completa) {
+        margenes = { izquierda: 0, derecha: 0, abajo: 0 };
+        camaras.irA('tres', true);
+      }
+      // Con tiempo cero la cámara no llega a su lugar
+      cuadro(completa ? 0.05 : 0);
+      return reducir(lienzo);
+    },
     /** Datos para pruebas y rendimiento. */
     informe: () => ({
       construidas: objetos.construidas(),

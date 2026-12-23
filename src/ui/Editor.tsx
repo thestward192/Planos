@@ -3,16 +3,17 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from 'zustand';
 import type { DefPieza } from '../catalogo/contrato';
 import { CATALOGO } from '../catalogo/indice';
+import type { Documento } from '../dominio/tipos';
 import { agregarDelCatalogo, agregarEn, agregarSeccion, type TipoSeccion } from '../estado/secciones';
 import { abrirEvento } from '../estado/evento';
 import type { Motor } from '../motor/motor';
 import { esEditable, type Vista } from '../motor/poses';
 import { textos } from '../textos/es';
 import { opcionesDeSeleccion } from './acciones';
+import { descargar } from './archivos';
 import { avisarCambio } from './avisarCambio';
 import { BarraPlano } from './BarraPlano';
 import { BarraSuperior } from './BarraSuperior';
-import { Avisos } from './base/Avisos';
 import { Boton } from './base/Boton';
 import { type AlturaHoja, ESTILO, HojaFija, tapaLaHoja } from './base/HojaFija';
 import { MenuEnPunto } from './base/Menu';
@@ -26,8 +27,10 @@ import { EditarSeccion } from './paneles/EditarSeccion';
 import { EditarVarias } from './paneles/EditarVarias';
 import type { Destino } from './paneles/FilaPieza';
 import { PreguntaEliminar } from './PreguntaEliminar';
+import { PreguntaGuardado } from './PreguntaGuardado';
 import { SelectorVista } from './SelectorVista';
 import { useAtajos } from './useAtajos';
+import { useGuardado } from './useGuardado';
 import { PANTALLA_ANCHA, useMedio } from './useMedio';
 
 const PESTANAS = (['agregar', 'editar', 'resumen'] as const).map((valor) => ({ valor, texto: textos.pestanas[valor] }));
@@ -36,10 +39,11 @@ const BARRA_DE_VISTA = 72;
 const PRIMER_ESCENARIO = [...CATALOGO.values()].find((def) => def.familia === 'escenarios');
 
 /** Pantalla principal: configuración a la izquierda (o abajo en tablet) y el plano en todo lo demás. */
-export default function Editor() {
-  const [evento] = useState(abrirEvento);
+export default function Editor({ documento: inicial, revision }: { documento: Documento; revision: number }) {
+  const [evento] = useState(() => abrirEvento(inicial));
   const { almacen, sesion } = evento;
   const [motor, setMotor] = useState<Motor | null>(null);
+  const guardado = useGuardado(evento, revision, motor);
   const [vista, setVista] = useState<Vista>('tres');
   const [pestana, setPestana] = useState<string>('editar');
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
@@ -82,6 +86,7 @@ export default function Editor() {
     return () => { window.removeEventListener('resize', ajustar); };
   }, [motor, ancha, altura]);
 
+  const exportar = () => { descargar(documento.nombre, JSON.stringify(documento)); };
   const irA = (nueva: Vista) => {
     setVista(nueva);
     motor?.irA(nueva);
@@ -149,6 +154,8 @@ export default function Editor() {
     <Tabs.Root value={pestana} onValueChange={setPestana} className="flex h-dvh flex-col overflow-hidden">
       <BarraSuperior
         almacen={almacen}
+        guardado={guardado}
+        alExportar={exportar}
         panel={ancha ? { visible: panelVisible, alCambiar: setPanelVisible } : undefined}
       />
       <div className="flex min-h-0 grow">
@@ -187,7 +194,7 @@ export default function Editor() {
         </main>
       </div>
       <PreguntaEliminar evento={evento} />
-      <Avisos />
+      <PreguntaGuardado guardado={guardado} alExportar={exportar} />
     </Tabs.Root>
   );
 }

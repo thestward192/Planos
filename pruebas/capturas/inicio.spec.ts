@@ -13,6 +13,7 @@ test('la página abre sin errores y el bucle dibuja', async ({ page }) => {
 
   await page.goto('/');
   await expect(page).toHaveTitle(textos.nombreApp);
+  await page.getByRole('button', { name: textos.proyectos.verEjemplo }).click();
   await expect(page.getByRole('radio', { name: textos.vistas.caminar })).toBeVisible({ timeout: 30_000 });
   expect(errores).toEqual([]);
 });
