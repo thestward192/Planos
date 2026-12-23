@@ -1,3 +1,5 @@
+import { resumen } from './resumen.ts';
+
 /** Todos los textos visibles de la app. `nombreApp` es provisional y solo se define aquí. */
 export const textos = {
   nombreApp: 'Diseñador de eventos',
@@ -250,7 +252,7 @@ export const textos = {
     fuera: 'Se sale del terreno.',
     eliminada: (nombre: string) => `${nombre}: eliminada`,
   },
-  resumen: { vacio: 'Aquí vas a ver las mesas, las sillas, el aforo y los avisos de tu evento.' },
+  resumen,
   /** Nombres de lo que declara el catálogo. Si falta uno, se muestra la clave con mayúscula. */
   campos: {
     familias: { escenarios: 'Escenario', mesas: 'Mesas', asientos: 'Sillas' },

@@ -157,6 +157,8 @@ export const esquemaCampos = z.object({
     }),
   ),
   reglas: esquemaReglas,
+  /** De los precios. Si falta, colones. */
+  moneda: z.enum(['CRC', 'USD']).optional(),
 });
 
 /** Documento completo, con las relaciones entre objetos revisadas. */

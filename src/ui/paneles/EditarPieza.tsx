@@ -1,9 +1,8 @@
 import { ChevronLeft, Copy, LogOut, Trash2 } from 'lucide-react';
 import { CATALOGO } from '../../catalogo/indice';
-import { ocupadosDe, seccionesDe } from '../../catalogo/ocupados';
+import { problemasDe } from '../../catalogo/ocupados';
 import { puntosDeForma } from '../../dominio/forma';
 import { cajaDe } from '../../dominio/geometria';
-import { buscarProblemas } from '../../dominio/problemas';
 import type { Documento, Pieza } from '../../dominio/tipos';
 import type { Evento } from '../../estado/evento';
 import { textos } from '../../textos/es';
@@ -26,7 +25,7 @@ interface Props {
 
 /** Está encimada o fuera del terreno. Es un aviso, no un error: la pieza se queda donde está. */
 function AvisosDeLugar({ documento, id }: { documento: Documento; id: string }) {
-  const problema = buscarProblemas(documento.terreno.contorno, ocupadosDe(documento), seccionesDe(documento)).get(id);
+  const problema = problemasDe(documento).get(id);
   const nombres = (problema?.encimadaCon ?? []).map((otro) => documento.objetos[otro]?.nombre ?? otro);
   return (
     <div role="status" className="text-sm text-error">

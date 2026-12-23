@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { Documento, Sector } from '../../dominio/tipos';
 import type { Evento } from '../../estado/evento';
 import { mesasDe } from '../../estado/llenado';
-import { contenidoDe, type TipoSeccion } from '../../estado/secciones';
+import { cambiosDeTipo, type TipoSeccion } from '../../estado/secciones';
 import { textos } from '../../textos/es';
 import { Boton } from '../base/Boton';
 import { HojaInferior } from '../base/HojaInferior';
@@ -21,7 +21,7 @@ export function TipoDeSeccion({ evento, documento, sector }: { evento: Evento; d
   const cambiar = (tipo: TipoSeccion, quitarMesas: boolean) => {
     const grupo = { grupo: `${id}:tipo` };
     if (quitarMesas) quitar(automaticas.map((m) => m.id), 'borrar', grupo);
-    cambiarSector(id, { contenido: contenidoDe(tipo) }, grupo);
+    cambiarSector(id, cambiosDeTipo(sector, tipo), grupo);
     cerrarGrupo();
     setPendiente(null);
   };

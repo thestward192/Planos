@@ -28,6 +28,20 @@ export function contenidoDe(tipo: TipoSeccion): Sector['contenido'] {
   };
 }
 
+type Cobro = NonNullable<Sector['precio']>['por'];
+
+/** Cómo se puede cobrar cada tipo de sección. Las butacas todavía no se cuentan. */
+export function cobrosDe(contenido: Sector['contenido']): readonly Cobro[] {
+  if (contenido?.t === 'mesas') return ['mesa', 'persona'];
+  return contenido?.t === 'pie' ? ['persona'] : [];
+}
+
+/** Cambia el tipo de sección. Un precio que ya no aplica se quita: por mesa no es lo mismo que por persona. */
+export function cambiosDeTipo({ precio }: Sector, tipo: TipoSeccion) {
+  const contenido = contenidoDe(tipo);
+  return { contenido, ...(precio && !cobrosDe(contenido).includes(precio.por) && { precio: undefined }) };
+}
+
 const NUEVAS = {
   mesas: { serie: 'VIP', color: COLORES_SECCION.violeta, ancho: 10, fondo: 6 },
   pie: { serie: 'PIE', color: COLORES_SECCION.turquesa, ancho: 8, fondo: 8 },

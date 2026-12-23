@@ -1,7 +1,6 @@
 import { ChevronLeft, Copy, Trash2 } from 'lucide-react';
-import { ocupadosDe, seccionesDe } from '../../catalogo/ocupados';
+import { problemasDe } from '../../catalogo/ocupados';
 import { cajaDe } from '../../dominio/geometria';
-import { buscarProblemas } from '../../dominio/problemas';
 import type { Documento, Sector } from '../../dominio/tipos';
 import type { Evento } from '../../estado/evento';
 import { COLORES_SECCION } from '../../estado/secciones';
@@ -17,6 +16,7 @@ import { BordeSeccion } from './BordeSeccion';
 import { FormaSeccion } from './FormaSeccion';
 import { LlenadoMesas } from './LlenadoMesas';
 import { MesasDeSeccion } from './MesasDeSeccion';
+import { PrecioSeccion } from './PrecioSeccion';
 import { TipoDeSeccion } from './TipoDeSeccion';
 
 const t = textos.seccion;
@@ -41,7 +41,7 @@ export function EditarSeccion({ evento, documento, sector, alElegir }: Props) {
     const objeto = documento.objetos[o];
     return objeto?.padre === id ? [objeto] : [];
   });
-  const problemas = buscarProblemas(documento.terreno.contorno, ocupadosDe(documento), seccionesDe(documento));
+  const problemas = problemasDe(documento);
   const problema = problemas.get(id);
   const seSalen = mesas.filter((m) => problemas.get(m.id)?.fueraDeSeccion).length;
   const caja = cajaDe(documento.terreno.contorno);
@@ -94,6 +94,9 @@ export function EditarSeccion({ evento, documento, sector, alElegir }: Props) {
           <LlenadoMesas evento={evento} documento={documento} sector={sector} contenido={contenido} />
         </div>
       )}
+      <div inert={sector.bloqueado} className="inert:opacity-40">
+        <PrecioSeccion evento={evento} documento={documento} sector={sector} />
+      </div>
       <MesasDeSeccion evento={evento} documento={documento} sector={sector} alElegir={alElegir} />
 
       {/* Bloqueada, los campos se ven pero no se pueden usar */}

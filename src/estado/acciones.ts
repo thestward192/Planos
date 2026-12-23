@@ -33,7 +33,7 @@ export type CambiosPieza = Parcial<Omit<Pieza, Protegido | Registros>> & {
 };
 export type CambiosSector = Parcial<Omit<Sector, Protegido>>;
 export type CambiosDocumento = Partial<
-  Pick<Documento, 'nombre' | 'tipoLugar' | 'terreno' | 'ambiente' | 'camaras' | 'reglas'>
+  Pick<Documento, 'nombre' | 'tipoLugar' | 'terreno' | 'ambiente' | 'camaras' | 'reglas' | 'moneda'>
 >;
 /** Metros respecto al padre y grados. Lo que no se indica queda igual. */
 export interface Movimiento {

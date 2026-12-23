@@ -1,6 +1,7 @@
 import { lugarEnTerreno } from '../dominio/geometria';
 import { contornoDeSeccion } from '../dominio/forma';
-import type { Ocupado, SeccionPuesta } from '../dominio/problemas';
+import { recordar } from '../dominio/memoria';
+import { buscarProblemas, type Ocupado, type SeccionPuesta } from '../dominio/problemas';
 import type { Documento, Pieza } from '../dominio/tipos';
 import { CATALOGO, piezaDeCatalogo } from './indice';
 
@@ -22,6 +23,9 @@ export function seccionesDe({ objetos, orden }: Documento): SeccionPuesta[] {
     return [{ id, contorno: contornoDeSeccion(o.contorno, lugarEnTerreno(objetos, id)) }];
   });
 }
+
+/** Lo mal puesto de todo el documento. Se calcula una vez por cada cambio. */
+export const problemasDe = recordar((doc: Documento) => buscarProblemas(doc.terreno.contorno, ocupadosDe(doc), seccionesDe(doc)));
 
 /** Una pieza recién salida del catálogo, que todavía no está en el documento. */
 export const piezaDeMuestra = (tipo: string): Pieza => ({

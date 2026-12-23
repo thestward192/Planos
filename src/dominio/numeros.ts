@@ -10,6 +10,10 @@ export function escribirNumero(valor: number, decimales = 2): string {
   return formato.format(valor);
 }
 
+/** Dinero para mostrar, sin decimales de más: ₡25 000 o $12,5. */
+export const escribirDinero = (monto: number, moneda: 'CRC' | 'USD' = 'CRC'): string =>
+  `${moneda === 'CRC' ? '₡' : '$'}${escribirNumero(monto, moneda === 'CRC' ? 0 : 2)}`;
+
 /**
  * Lee lo que escribe la persona: acepta "1,5", "1.5" y la unidad al final ("1,5 m").
  * Con `decimales` 0, "1.500" son mil quinientos. Devuelve null si no es un número.

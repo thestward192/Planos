@@ -1,4 +1,5 @@
 import { ladosDeForma } from './forma';
+import type { Lugar } from './geometria';
 import { redondear } from './numeros';
 import type { Borde, Entrada, Forma, Punto } from './tipos';
 
@@ -47,6 +48,17 @@ export function postesDeBorde(forma: Forma, borde: Borde, cada: number): Punto[]
     }
     if (largo - avance > 0.05) tramos.push(repartir(linea, avance, largo, cada));
     return tramos;
+  });
+}
+
+/** Cada entrada como un rectángulo de `fondo` metros sobre su lado, visto desde la sección. */
+export function pasosDeEntrada(forma: Forma, { entradas }: Borde, fondo: number): { ancho: number; fondo: number; lugar: Lugar }[] {
+  const lados = ladosDeForma(forma);
+  return entradas.map(({ lado, en, ancho }) => {
+    const linea = lados[lado] ?? [];
+    const [a, b] = [puntoEn(linea, en), puntoEn(linea, en + ancho)];
+    const giro = (Math.atan2(a.z - b.z, b.x - a.x) * 180) / Math.PI;
+    return { ancho, fondo, lugar: { x: (a.x + b.x) / 2, z: (a.z + b.z) / 2, giro } };
   });
 }
 

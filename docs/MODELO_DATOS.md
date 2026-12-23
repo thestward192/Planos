@@ -14,6 +14,7 @@ interface Documento {
   orden: string[];                                   // todos los ids, también los hijos
   consecutivos: Record<string, number>;              // último número usado por serie: { 'VIP-A/M': 5 }
   camaras: { id: string; nombre: string; pos: number[]; mira: number[]; fov: number }[];
+  moneda?: 'CRC' | 'USD';                            // de los precios; si falta, colones
   reglas: Reglas;                                    // ver CALCULOS.md
 }
 

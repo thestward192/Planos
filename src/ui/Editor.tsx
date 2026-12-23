@@ -26,6 +26,7 @@ import { EditarPieza } from './paneles/EditarPieza';
 import { EditarSeccion } from './paneles/EditarSeccion';
 import { EditarVarias } from './paneles/EditarVarias';
 import type { Destino } from './paneles/FilaPieza';
+import { Resumen } from './paneles/Resumen';
 import { PreguntaEliminar } from './PreguntaEliminar';
 import { PreguntaGuardado } from './PreguntaGuardado';
 import { SelectorVista } from './SelectorVista';
@@ -95,6 +96,12 @@ export default function Editor({ documento: inicial, revision }: { documento: Do
     desdePanel.current = true;
     sesion.getState().elegir(ids);
   };
+  /** Desde Resumen: muestra en el plano y en el panel lo que se tocó. */
+  const irAEditar = (ids: string[]) => {
+    elegir(ids);
+    setPestana('editar');
+    if (!editable) irA('plano');
+  };
   /** Selecciona la recién agregada sin salir de Agregar, para seguir poniendo más. */
   const recienAgregada = (id: string, texto: string) => {
     sesion.getState().elegir([id]);
@@ -144,8 +151,8 @@ export default function Editor({ documento: inicial, revision }: { documento: Do
           />
         )}
       </Tabs.Content>
-      <Tabs.Content value="resumen">
-        <p className="p-4 text-center text-texto2">{textos.resumen.vacio}</p>
+      <Tabs.Content value="resumen" className="grid gap-6">
+        <Resumen evento={evento} documento={documento} alIr={irAEditar} />
       </Tabs.Content>
     </div>
   );

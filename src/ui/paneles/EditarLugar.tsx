@@ -9,6 +9,7 @@ import { Deslizador } from '../base/Deslizador';
 import { Fila, Lista } from '../base/Lista';
 import { Medida } from '../base/Medida';
 import { FormaTerreno } from './FormaTerreno';
+import { ReglasLugar } from './ReglasLugar';
 
 const t = textos.editar;
 
@@ -24,7 +25,7 @@ interface Props {
 /** Lo que se edita sin nada seleccionado: el evento, su terreno, la hora y la lista de piezas. */
 export function EditarLugar({ evento, alElegir, alAjustar, alCambiarTerreno }: Props) {
   const { almacen } = evento;
-  const { nombre, terreno, ambiente, objetos, orden } = useStore(almacen, (s) => s.documento);
+  const { nombre, terreno, ambiente, objetos, orden, reglas } = useStore(almacen, (s) => s.documento);
   const { cambiarDocumento, cerrarGrupo } = almacen.getState();
   const caja = rectanguloDe(terreno.contorno);
   const hora = horaATexto(ambiente.hora);
@@ -89,6 +90,7 @@ export function EditarLugar({ evento, alElegir, alAjustar, alCambiarTerreno }: P
         })}
         {orden.length === 0 && <p className="px-4 py-3 text-texto2">{t.sinPiezas}</p>}
       </Lista>
+      <ReglasLugar evento={evento} reglas={reglas} />
     </>
   );
 }

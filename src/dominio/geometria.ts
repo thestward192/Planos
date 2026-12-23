@@ -84,10 +84,16 @@ export const ladosDe = (contorno: Punto[]): [Punto, Punto][] =>
  */
 export function tramosDentro(contorno: Punto[], eje: 'x' | 'z', valor: number): [number, number][] {
   const otro = eje === 'x' ? 'z' : 'x';
-  const cortes = ladosDe(contorno)
-    .filter(([a, b]) => a[eje] <= valor !== b[eje] <= valor)
-    .map(([a, b]) => a[otro] + ((valor - a[eje]) / (b[eje] - a[eje])) * (b[otro] - a[otro]))
-    .sort((a, b) => a - b);
+  // Un solo recorrido sin listas intermedias: con cientos de mesas se llama miles de veces por cambio
+  const cortes: number[] = [];
+  let a = contorno.at(-1);
+  for (const b of contorno) {
+    if (a && a[eje] <= valor !== b[eje] <= valor) {
+      cortes.push(a[otro] + ((valor - a[eje]) / (b[eje] - a[eje])) * (b[otro] - a[otro]));
+    }
+    a = b;
+  }
+  cortes.sort((p, q) => p - q);
   const tramos: [number, number][] = [];
   for (let i = 0; i + 1 < cortes.length; i += 2) tramos.push([cortes[i] ?? 0, cortes[i + 1] ?? 0]);
   return tramos;
