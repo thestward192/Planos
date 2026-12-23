@@ -1,0 +1,14 @@
+@import 'tailwindcss';
+
+/* Tema oscuro por defecto. La tarea 0.4 completa las variables de docs/UI_ESTILO.md. */
+:root {
+  color-scheme: dark;
+  --fondo: #0e0f11;
+  --texto: #f4f4f2;
+}
+
+body {
+  background: var(--fondo);
+  color: var(--texto);
+  font-family: -apple-system, BlinkMacSystemFont, 'Inter', system-ui, sans-serif;
+}

@@ -1,0 +1,48 @@
+# Estado
+
+Una tarea por sesión, en orden. Al terminar: `[x]`, una línea en Notas y commit.
+Peso: **L** liviana, **M** media, **P** pesada (conviene empezar con contexto limpio y plan previo).
+
+## Fase 0: base → `fase-0.md`
+- [x] 0.1 Proyecto y herramientas (L)
+- [ ] 0.2 Datos, validación e historial (M)
+- [ ] 0.3 Motor 3D con el aspecto aprobado (P)
+- [ ] 0.4 Componentes de interfaz estilo iPhone (M)
+
+## Fase 1: editor → `fase-1.md`
+- [ ] 1.1 Pantalla principal y panel automático (M)
+- [ ] 1.2 Selección, arrastre, imanes y guías (P)
+- [ ] 1.3 Estirar, girar y medidas escribibles (P)
+- [ ] 1.4 Proyectos y autoguardado (M)
+
+## Fase 2: sectores → `fase-2.md`
+- [ ] 2.1 Sectores de cualquier forma (P)
+- [ ] 2.2 Llenado automático de mesas (M)
+- [ ] 2.3 Aforo, avisos y resumen (M)
+
+## Fase 3: catálogo → `fase-3.md`
+- [ ] 3.1 Mesas (M)
+- [ ] 3.2 Sillas (M)
+- [ ] 3.3 Escenarios (P)
+- [ ] 3.4 Servicios y ambiente (M)
+- [ ] 3.5 Mis piezas, plantillas y asistente (M)
+
+## Fase 4: butacas y estadio → `fase-4.md`
+- [ ] 4.1 Generador de butacas (P)
+- [ ] 4.2 Teatro y cine (M)
+- [ ] 4.3 Graderías y estadio (P)
+- [ ] 4.4 Visibilidad por puesto (M)
+
+## Fase 5: presentar → `fase-5.md`
+- [ ] 5.1 Imágenes y PDF (M)
+- [ ] 5.2 Versiones, capas y herramientas (M)
+- [ ] 5.3 Celular simple, rendimiento y accesibilidad (M)
+
+## Fase 6: nube e IA → `fase-6.md`
+- [ ] 6.1 Cuentas y nube (M)
+- [ ] 6.2 Compartir (L)
+- [ ] 6.3 Dibujo a plano (P)
+
+## Notas
+_(una línea por tarea: qué quedó distinto a lo planeado y qué debe saber la siguiente)_
+- **0.1** Solo se instaló lo que usa la base; `three@0.170.0`, Zustand, Immer, Zod, Dexie, Radix y demás se instalan en la tarea que los use. El nombre de la app sale de `nombreApp` en `src/textos/es.ts` (también el título de la página). El lint impide React en `motor` y `dominio`, three en `dominio` y archivos de más de 300 líneas. `npm run capturas` corre `pruebas/capturas/*.spec.ts` en el puerto 5199 y guarda en `capturas/` (fuera de Git); por ahora solo toma la página inicial, las 5 vistas llegan en 0.3. Los colores completos van en `src/estilos.css` en 0.4.
