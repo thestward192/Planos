@@ -1,26 +1,36 @@
 import { MathUtils } from 'three';
 import { crearKit } from '../catalogo/kit/kit';
 import { cuantoDeNoche } from '../dominio/ambiente';
-import { bordeDeHuella } from '../dominio/huella';
 import type { Documento } from '../dominio/tipos';
-import type { crearAlmacen } from '../estado/almacen';
+import type { AlmacenVivo } from '../estado/almacen';
+import type { SesionViva } from '../estado/sesion';
 import { crearBucle } from './bucle';
 import { crearCamaras } from './camaras';
 import { crearCapa } from './capa';
 import { crearControles } from './controles';
-import { calcularCotas } from './cotas';
+import { crearEdicion } from './edicion';
+import { crearPuntero } from './puntero';
+import { crearSeguidor } from './seguidor';
 import { crearCielo } from './entorno/cielo';
 import { crearEntorno } from './entorno/entorno';
 import { crearLuces } from './luces';
+import { calcularMarcas } from './marcas';
 import { crearObjetos } from './objetos';
 import { type Encuadre, esEditable, type Margenes, type Vista } from './poses';
 import { crearRender } from './render';
+
+interface Entrada {
+  almacen: AlmacenVivo;
+  sesion: SesionViva;
+  /** Clic derecho o toque sostenido sobre una pieza, que ya queda seleccionada. Píxeles de la ventana. */
+  alMenu: (donde: { x: number; y: number }) => void;
+}
 
 /**
  * Escena 3D y plano de un documento, dibujados dentro de `contenedor`.
  * Escucha el almacén y actualiza solo lo que cambió. Sin React.
  */
-export function crearMotor(contenedor: HTMLElement, almacen: ReturnType<typeof crearAlmacen>) {
+export function crearMotor(contenedor: HTMLElement, { almacen, sesion, alMenu }: Entrada) {
   const quieto = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const lienzo = document.createElement('canvas');
   lienzo.className = 'lienzo';
@@ -40,7 +50,7 @@ export function crearMotor(contenedor: HTMLElement, almacen: ReturnType<typeof c
   let ancho = 1;
   let alto = 1;
   let margenes: Margenes = { izquierda: 0, derecha: 0, abajo: 0 };
-  let seleccion: string | null = null;
+  let marcasViejas = true;
   let silla = 0;
   let segundos = 6;
   let noche = cuantoDeNoche(doc.ambiente.hora);
@@ -48,7 +58,7 @@ export function crearMotor(contenedor: HTMLElement, almacen: ReturnType<typeof c
   const escenario = () => objetos.lista().find((m) => m.grupo.iluminacion);
   function encuadre(): Encuadre {
     const conSillas = objetos.lista().filter((m) => (m.def.asientos?.(m.pieza).length ?? 0) > 0);
-    const montado = conSillas.find((m) => m.pieza.id === seleccion) ?? conSillas[0];
+    const montado = conSillas.find((m) => sesion.getState().seleccion.includes(m.pieza.id)) ?? conSillas[0];
     return {
       ancho, alto, margenes, caja: entorno.caja, escenario: escenario(),
       puesto: montado && { montado, indice: silla },
@@ -60,15 +70,37 @@ export function crearMotor(contenedor: HTMLElement, almacen: ReturnType<typeof c
     montados: objetos.lista(),
   }));
 
+  const puntero = crearPuntero(lienzo, camara);
+  const terreno = () => entorno.caja;
+  const alMover = () => {
+    marcasViejas = true;
+    render.pedirSombras();
+  };
+  const seguidor = crearSeguidor({
+    objetos, sesion, puntero, terreno, alMover,
+    activa: () => esEditable(camaras.vista()) && !camaras.enTransicion(),
+  });
+  const edicion = crearEdicion({
+    lienzo, puntero, seguidor, camaras, objetos, almacen, sesion, terreno, alMover, alMenu,
+  });
+
   function actualizarMarcas() {
-    const elegido = seleccion === null ? undefined : objetos.buscar(seleccion);
-    capa.ponerCotas(calcularCotas(entorno.caja, objetos.lista(), seleccion));
-    capa.ponerContorno(
-      elegido ? bordeDeHuella(elegido.def.huella(elegido.pieza), elegido.lugar, 0.05) : [],
-    );
+    marcasViejas = false;
+    const { cotas, figuras } = calcularMarcas({
+      contorno: doc.terreno.contorno,
+      terreno: entorno.caja,
+      montados: objetos.lista(),
+      muestra: objetos.muestra(),
+      seleccion: sesion.getState().seleccion,
+      ayudas: seguidor.ayudas(),
+      recuadro: edicion.recuadro(),
+    });
+    capa.ponerCotas(cotas);
+    capa.ponerFiguras(figuras);
   }
 
   function sincronizar(nuevo: Documento) {
+    edicion.cancelar();
     if (nuevo.terreno.contorno !== doc.terreno.contorno) {
       escena.remove(entorno.grupo);
       entorno.liberar();
@@ -79,11 +111,12 @@ export function crearMotor(contenedor: HTMLElement, almacen: ReturnType<typeof c
     objetos.sincronizar(nuevo);
     luces.ajustarTerreno(entorno.caja);
     luces.seguirEscenario(escenario());
-    actualizarMarcas();
+    marcasViejas = true;
     render.pedirSombras();
   }
 
   function cuadro(dt: number) {
+    if (marcasViejas) actualizarMarcas();
     if (!quieto) segundos += dt;
     if (camaras.enTransicion()) render.pedirSombras();
     controles.actualizar(dt);
@@ -130,6 +163,11 @@ export function crearMotor(contenedor: HTMLElement, almacen: ReturnType<typeof c
   const dejarDeEscuchar = almacen.subscribe((nuevo, viejo) => {
     if (nuevo.documento !== viejo.documento) sincronizar(nuevo.documento);
   });
+  const dejarDeElegir = sesion.subscribe((nueva, vieja) => {
+    if (nueva.seleccion === vieja.seleccion) return;
+    silla = 0;
+    marcasViejas = true;
+  });
   const bucle = crearBucle(cuadro, render.bajarResolucion);
 
   return {
@@ -140,6 +178,7 @@ export function crearMotor(contenedor: HTMLElement, almacen: ReturnType<typeof c
     vista: camaras.vista,
     irA(vista: Vista, deUnaVez = false) {
       controles.soltarTodo();
+      edicion.cancelar();
       camaras.irA(vista, deUnaVez);
     },
     /** Pasa al siguiente puesto de la mesa. */
@@ -147,11 +186,9 @@ export function crearMotor(contenedor: HTMLElement, almacen: ReturnType<typeof c
       silla += 1;
       camaras.irA('sentarse');
     },
-    seleccionar(id: string | null) {
-      seleccion = id;
-      silla = 0;
-      actualizarMarcas();
-    },
+    /** Arrastrar desde el catálogo hasta el plano. */
+    traer: seguidor.traer,
+    soltarTraida: seguidor.soltarTraida,
     fijarMargenes(nuevos: Margenes) {
       margenes = nuevos;
       // Al caminar o estar sentado, abrir un panel no saca a la persona de su lugar
@@ -176,6 +213,8 @@ export function crearMotor(contenedor: HTMLElement, almacen: ReturnType<typeof c
     liberar() {
       bucle.detener();
       dejarDeEscuchar();
+      dejarDeElegir();
+      edicion.liberar();
       tamanos.disconnect();
       controles.liberar();
       camaras.liberar();

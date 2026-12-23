@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import type { crearAlmacen } from '../estado/almacen';
+import type { Evento } from '../estado/evento';
 import type { Motor } from '../motor/motor';
 import { textos } from '../textos/es';
 
 interface Props {
-  almacen: ReturnType<typeof crearAlmacen>;
+  evento: Evento;
+  /** Pidieron el menú de lo seleccionado, en píxeles de la ventana. */
+  alMenu: (donde: { x: number; y: number }) => void;
   alAbrir: (motor: Motor | null) => void;
 }
 
@@ -12,19 +14,20 @@ interface Props {
 const quieto = new URLSearchParams(window.location.search).has('quieto');
 
 /** Área del plano y del 3D. El motor se carga aparte para que la interfaz aparezca primero. */
-export function Escena({ almacen, alAbrir }: Props) {
+export function Escena({ evento, alAbrir, alMenu }: Props) {
   const area = useRef<HTMLDivElement>(null);
   const [estado, setEstado] = useState<'cargando' | 'listo' | 'error'>('cargando');
 
   useEffect(() => {
     let motor: Motor | null = null;
     let cerrada = false;
+    const { almacen, sesion } = evento;
     import('../motor/motor')
       .then(({ crearMotor }) => {
         if (cerrada || !area.current) return;
-        motor = crearMotor(area.current, almacen);
+        motor = crearMotor(area.current, { almacen, sesion, alMenu });
         if (!quieto) motor.iniciar();
-        if (import.meta.env.DEV) Object.assign(window, { prueba: { motor, almacen } });
+        if (import.meta.env.DEV) Object.assign(window, { prueba: { motor, almacen, sesion } });
         setEstado('listo');
         alAbrir(motor);
       })
@@ -37,7 +40,7 @@ export function Escena({ almacen, alAbrir }: Props) {
       alAbrir(null);
       motor?.liberar();
     };
-  }, [almacen, alAbrir]);
+  }, [evento, alAbrir, alMenu]);
 
   return (
     <section className="absolute inset-0" aria-label={textos.escena.descripcion}>

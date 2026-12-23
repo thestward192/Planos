@@ -10,7 +10,7 @@ El editor completo es para computadora y tablet; en celular solo aplica lo que p
 | Seleccionar | Clic | Toque |
 | Varios | Shift + clic, o recuadro desde un espacio vacío | Botón Seleccionar varios |
 | Mover pieza | Arrastrar | Arrastrar |
-| Mover plano | Espacio + arrastrar o botón central | Dos dedos |
+| Mover plano | Espacio + arrastrar o botón central | Dos dedos, o uno desde un espacio vacío |
 | Acercar | Rueda, hacia el cursor | Pellizco |
 | Entrar a un sector | Doble clic | Doble toque |
 
@@ -24,7 +24,7 @@ Un clic en una mesa dentro de un sector selecciona el **sector**. Con doble clic
 - Tocar una medida permite escribirla.
 
 ## Imanes y guías
-- Cuadrícula de 0,25 m (opciones: 0,1, 0,5, 1 y sin imán). Alt lo desactiva por un momento.
+- Cuadrícula de 0,25 m (opciones: 0,1, 0,5, 1 y sin imán). Alt desactiva todos los imanes por un momento.
 - Alineación con centros y bordes cercanos, a 8 px de pantalla.
 - Al mover se ven las distancias a los vecinos más próximos y al escenario.
 - Giro con imán cada 15°.

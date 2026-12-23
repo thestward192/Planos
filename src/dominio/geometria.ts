@@ -44,6 +44,16 @@ export function entrarA(punto: Punto, lugar: Lugar): Punto {
   return { x: dx * cos - dz * sen, z: dx * sen + dz * cos };
 }
 
+/** Punto del terreno, visto desde el sector que contiene al objeto. Es lo que se guarda en el documento. */
+export function aSuPadre(
+  objetos: Record<string, Lugar & { padre: string | null }>,
+  id: string,
+  punto: Punto,
+): Punto {
+  const padre = objetos[id]?.padre ?? null;
+  return padre === null ? { x: punto.x, z: punto.z } : entrarA(punto, lugarEnTerreno(objetos, padre));
+}
+
 export interface Caja {
   minX: number;
   maxX: number;
@@ -56,6 +66,13 @@ export function cajaDe(puntos: Punto[]): Caja {
   const zs = puntos.map((p) => p.z);
   return { minX: Math.min(...xs), maxX: Math.max(...xs), minZ: Math.min(...zs), maxZ: Math.max(...zs) };
 }
+
+export const esquinasDe = ({ minX, maxX, minZ, maxZ }: Caja): Punto[] => [
+  { x: minX, z: minZ },
+  { x: maxX, z: minZ },
+  { x: maxX, z: maxZ },
+  { x: minX, z: maxZ },
+];
 
 /** Pares de puntos consecutivos, cerrando la figura. */
 export const ladosDe = (contorno: Punto[]): [Punto, Punto][] =>

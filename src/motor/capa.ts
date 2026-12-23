@@ -10,6 +10,12 @@ const crearSvg = <K extends keyof SVGElementTagNameMap>(tipo: K, clase: string) 
   return e;
 };
 
+/** Línea o figura cerrada sobre el piso. Su aspecto depende de la clase, en src/estilos.css. */
+export interface Figura {
+  clase: 'seleccion-borde' | 'seleccion' | 'problema' | 'guia' | 'recuadro';
+  puntos: Punto[];
+}
+
 /**
  * Capa encima del lienzo: medidas del plano y contorno de lo seleccionado.
  * Las líneas son SVG y las etiquetas HTML, para que se vean nítidas a cualquier acercamiento.
@@ -21,23 +27,22 @@ export function crearCapa(contenedor: HTMLElement) {
   raiz.setAttribute('aria-hidden', 'true');
   const svg = crearSvg('svg', '');
   const grupoCotas = crearSvg('g', '');
-  const borde = crearSvg('polygon', 'seleccion-borde');
-  const marca = crearSvg('polygon', 'seleccion');
-  svg.append(grupoCotas, borde, marca);
+  const grupoFiguras = crearSvg('g', '');
+  svg.append(grupoCotas, grupoFiguras);
   const etiquetas = document.createElement('div');
   raiz.append(svg, etiquetas);
   contenedor.append(raiz);
 
   let cotas: { cota: Cota; linea: SVGLineElement | null; etiqueta: HTMLElement }[] = [];
-  let contorno: Punto[] = [];
+  let figuras: { puntos: Punto[]; dibujo: SVGPolygonElement }[] = [];
   const v = new Vector3();
 
-  function dibujarContorno(aPantalla: (p: Punto) => [number, number] | null) {
-    const puntos = contorno.map(aPantalla);
-    // Si una parte queda detrás de la cámara, no hay figura que dibujar
-    const texto = puntos.includes(null) ? '' : puntos.map((p) => p?.join(',')).join(' ');
-    borde.setAttribute('points', texto);
-    marca.setAttribute('points', texto);
+  function dibujarFiguras(aPantalla: (p: Punto) => [number, number] | null) {
+    for (const { puntos, dibujo } of figuras) {
+      const enPantalla = puntos.map(aPantalla);
+      // Si una parte queda detrás de la cámara, no hay figura que dibujar
+      dibujo.setAttribute('points', enPantalla.includes(null) ? '' : enPantalla.map((p) => p?.join(',')).join(' '));
+    }
   }
 
   return {
@@ -51,15 +56,16 @@ export function crearCapa(contenedor: HTMLElement) {
       grupoCotas.replaceChildren(...cotas.flatMap((c) => c.linea ?? []));
       etiquetas.replaceChildren(...cotas.map((c) => c.etiqueta));
     },
-    ponerContorno(puntos: Punto[]) {
-      contorno = puntos;
+    ponerFiguras(nuevas: Figura[]) {
+      figuras = nuevas.map(({ clase, puntos }) => ({ puntos, dibujo: crearSvg('polygon', clase) }));
+      grupoFiguras.replaceChildren(...figuras.map((f) => f.dibujo));
     },
     actualizar(camara: Camera, ancho: number, alto: number, plano: number, conSeleccion: boolean) {
       const aPantalla = (p: Punto): [number, number] | null => {
         v.set(p.x, ALTURA, p.z).project(camara);
         return v.z > 1 ? null : [((v.x + 1) / 2) * ancho, ((1 - v.y) / 2) * alto];
       };
-      dibujarContorno(conSeleccion ? aPantalla : () => null);
+      dibujarFiguras(conSeleccion ? aPantalla : () => null);
       const verEtiquetas = plano > 0.95;
       grupoCotas.style.display = plano > 0.05 ? '' : 'none';
       grupoCotas.style.opacity = String(plano);

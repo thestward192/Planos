@@ -2,11 +2,10 @@ import { Search } from 'lucide-react';
 import { useState } from 'react';
 import type { DefPieza } from '../../catalogo/contrato';
 import { CATALOGO } from '../../catalogo/indice';
-import { escribirNumero } from '../../dominio/numeros';
 import { textoDeCampo } from '../../textos/campos';
 import { textos } from '../../textos/es';
 import { Lista } from '../base/Lista';
-import { Miniatura } from './Miniatura';
+import { type Destino, FilaPieza } from './FilaPieza';
 
 const PIEZAS = [...CATALOGO.values()];
 const FAMILIAS = [...new Set(PIEZAS.map((def) => def.familia))];
@@ -14,15 +13,13 @@ const FAMILIAS = [...new Set(PIEZAS.map((def) => def.familia))];
 /** Sin tildes ni mayúsculas, para que "diametro" encuentre "Diámetro". */
 const simple = (texto: string) => texto.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
-/** Medida base: diámetro, o ancho × fondo. */
-function medidaBase({ medidas }: DefPieza): string {
-  const { diametro, ancho, fondo } = medidas;
-  const valores = diametro ? [diametro] : [ancho, fondo].filter((m) => m !== undefined);
-  return valores.length ? `${valores.map((m) => escribirNumero(m.base)).join(' × ')} m` : '';
+interface Props {
+  alAgregar: (def: DefPieza) => void;
+  destino: Destino;
 }
 
 /** Catálogo por secciones. */
-export function Agregar({ alAgregar }: { alAgregar: (def: DefPieza) => void }) {
+export function Agregar({ alAgregar, destino }: Props) {
   const [busqueda, setBusqueda] = useState('');
   const buscado = simple(busqueda.trim());
   const secciones = FAMILIAS.map((familia) => {
@@ -47,18 +44,7 @@ export function Agregar({ alAgregar }: { alAgregar: (def: DefPieza) => void }) {
       {secciones.map(({ familia, titulo, piezas }) => (
         <Lista key={familia} titulo={titulo}>
           {piezas.map((def) => (
-            <button
-              key={def.tipo}
-              type="button"
-              onClick={() => { alAgregar(def); }}
-              className="flex w-full items-center gap-3 px-4 py-2 text-left -outline-offset-2 active:bg-relleno"
-            >
-              <Miniatura def={def} />
-              <span className="min-w-0 grow">
-                <span className="block">{def.nombre}</span>
-                <span className="block text-sm text-texto2">{medidaBase(def)}</span>
-              </span>
-            </button>
+            <FilaPieza key={def.tipo} def={def} alAgregar={alAgregar} destino={destino} />
           ))}
         </Lista>
       ))}

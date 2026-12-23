@@ -4,6 +4,7 @@ import { sacarDeHuella } from '../dominio/huella';
 import type { Camaras } from './camaras';
 import type { Montado } from './objetos';
 import { esEditable } from './poses';
+import { esDeUnControl } from './teclas';
 
 export type Direccion = 'adelante' | 'atras' | 'izquierda' | 'derecha';
 
@@ -16,14 +17,7 @@ const TECLAS: Record<string, Direccion> = {
   w: 'adelante', s: 'atras', a: 'izquierda', d: 'derecha',
 };
 
-/** La tecla es para un campo o, si es una flecha, para un control que se maneja con flechas. */
-const esDeUnControl = (e: KeyboardEvent) =>
-  e.target instanceof HTMLElement &&
-  (e.target.isContentEditable ||
-    e.target.matches('input, textarea, select') ||
-    (e.key.startsWith('Arrow') && e.target.matches('[role=slider], [role=radio], [role=tab], [role=menuitem]')));
-
-/** Mirar y caminar en primera persona. Seleccionar y arrastrar piezas llega en la tarea 1.2. */
+/** Mirar y caminar en primera persona. Seleccionar y arrastrar piezas está en edicion.ts. */
 export function crearControles(
   lienzo: HTMLElement,
   camara: PerspectiveCamera,

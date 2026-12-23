@@ -1,11 +1,11 @@
 import type { Page } from '@playwright/test';
-import type { almacenDeEjemplo } from '../../src/estado/ejemplo';
+import type { Evento } from '../../src/estado/evento';
 import type { Motor } from '../../src/motor/motor';
 
 declare global {
   interface Window {
     /** Solo existe en desarrollo. Ver src/ui/Escena.tsx. */
-    prueba: { motor: Motor; almacen: ReturnType<typeof almacenDeEjemplo> };
+    prueba: Pick<Evento, 'almacen' | 'sesion'> & { motor: Motor };
   }
 }
 

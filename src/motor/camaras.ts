@@ -48,6 +48,7 @@ export function crearCamaras(camara: PerspectiveCamera, lienzo: HTMLElement, enc
     orbita.enabled = true;
     orbita.enableRotate = tres;
     orbita.mouseButtons.LEFT = tres ? MOUSE.ROTATE : MOUSE.PAN;
+    orbita.mouseButtons.MIDDLE = tres ? MOUSE.DOLLY : MOUSE.PAN;
     orbita.touches.ONE = tres ? TOUCH.ROTATE : TOUCH.PAN;
     orbita.maxDistance = tres ? Math.max(60, distancia * 1.5) : distancia * 1.2;
     orbita.minDistance = tres ? 2.5 : distancia * 0.2;

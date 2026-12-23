@@ -1,23 +1,28 @@
 import { Tabs } from 'radix-ui';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from 'zustand';
 import type { DefPieza } from '../catalogo/contrato';
-import { CATALOGO } from '../catalogo/indice';
+import { CATALOGO, piezaDeCatalogo } from '../catalogo/indice';
 import { agregarDelCatalogo } from '../estado/colocar';
-import { almacenDeEjemplo } from '../estado/ejemplo';
+import { abrirEvento } from '../estado/evento';
 import type { Motor } from '../motor/motor';
-import type { Vista } from '../motor/poses';
+import { esEditable, type Vista } from '../motor/poses';
 import { textos } from '../textos/es';
+import { opcionesDeSeleccion } from './acciones';
 import { avisarCambio } from './avisarCambio';
+import { BarraPlano } from './BarraPlano';
 import { BarraSuperior } from './BarraSuperior';
 import { Avisos } from './base/Avisos';
 import { Boton } from './base/Boton';
 import { type AlturaHoja, ESTILO, HojaFija, tapaLaHoja } from './base/HojaFija';
+import { MenuEnPunto } from './base/Menu';
 import { Pestanas } from './base/Pestanas';
 import { Escena } from './Escena';
 import { Agregar } from './paneles/Agregar';
 import { EditarLugar } from './paneles/EditarLugar';
 import { EditarPieza } from './paneles/EditarPieza';
+import { EditarVarias } from './paneles/EditarVarias';
+import type { Destino } from './paneles/FilaPieza';
 import { SelectorVista } from './SelectorVista';
 import { useAtajos } from './useAtajos';
 import { PANTALLA_ANCHA, useMedio } from './useMedio';
@@ -29,31 +34,39 @@ const PRIMER_ESCENARIO = [...CATALOGO.values()].find((def) => def.familia === 'e
 
 /** Pantalla principal: configuración a la izquierda (o abajo en tablet) y el plano en todo lo demás. */
 export default function Editor() {
-  const [almacen] = useState(almacenDeEjemplo);
+  const [evento] = useState(abrirEvento);
+  const { almacen, sesion } = evento;
   const [motor, setMotor] = useState<Motor | null>(null);
   const [vista, setVista] = useState<Vista>('tres');
   const [pestana, setPestana] = useState<string>('editar');
-  const [seleccion, setSeleccion] = useState<string | null>(null);
+  const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
   const [panelVisible, setPanelVisible] = useState(true);
   const [altura, setAltura] = useState<AlturaHoja>('media');
   const ancha = useMedio(PANTALLA_ANCHA);
   const area = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLDivElement>(null);
 
-  const contorno = useStore(almacen, (s) => s.documento.terreno.contorno);
-  const vacio = useStore(almacen, (s) => s.documento.orden.length === 0);
-  const elegido = useStore(almacen, (s) => (seleccion === null ? undefined : s.documento.objetos[seleccion]));
-  // Al deshacer puede desaparecer lo seleccionado
-  const pieza = elegido?.clase === 'pieza' ? elegido : null;
-  const idElegido = pieza?.id ?? null;
+  const seleccion = useStore(sesion, (s) => s.seleccion);
+  const documento = useStore(almacen, (s) => s.documento);
+  const vacio = documento.orden.length === 0;
+  const elegidos = seleccion.flatMap((id) => documento.objetos[id] ?? []);
+  const unico = elegidos.length === 1 ? elegidos[0] : undefined;
+  const editable = esEditable(vista);
 
-  useAtajos(almacen);
-  useEffect(() => { motor?.seleccionar(idElegido); }, [motor, idElegido]);
+  useAtajos(evento, editable);
+  // Tocar algo en el plano muestra sus datos
+  useEffect(() => sesion.subscribe((nueva, vieja) => {
+    if (nueva.seleccion !== vieja.seleccion && nueva.seleccion.length > 0) setPestana('editar');
+  }), [sesion]);
+  /** Cambia cuando el panel muestra otra cosa. */
+  const queSeVe = `${pestana}:${unico?.id ?? String(elegidos.length > 1)}`;
+  const desdePanel = useRef(false);
   useEffect(() => {
-    // Otro contenido: se ve desde arriba y, si el botón que se tocó ya no está, el foco sigue en el panel
+    // Otro contenido: se ve desde arriba y, si se eligió en el panel, el foco del teclado sigue ahí
     panel.current?.parentElement?.scrollTo(0, 0);
-    if (document.activeElement === document.body) panel.current?.focus({ preventScroll: true });
-  }, [idElegido, pestana]);
+    if (desdePanel.current) panel.current?.focus({ preventScroll: true });
+    desdePanel.current = false;
+  }, [queSeVe]);
   useEffect(() => {
     if (!motor) return;
     const ajustar = () => {
@@ -69,23 +82,41 @@ export default function Editor() {
     setVista(nueva);
     motor?.irA(nueva);
   };
-  const elegir = (id: string | null) => {
-    setSeleccion(id);
-    setPestana('editar');
+  const elegir = (ids: string[]) => {
+    desdePanel.current = true;
+    sesion.getState().elegir(ids);
+  };
+  /** Selecciona la recién agregada sin salir de Agregar, para seguir poniendo más. */
+  const recienAgregada = (id: string, texto: string) => {
+    sesion.getState().elegir([id]);
+    setPestana('agregar');
+    avisarCambio(almacen, texto);
   };
   const agregar = (def: DefPieza) => {
     const { id, cabe } = agregarDelCatalogo(almacen, def);
-    setSeleccion(id);
-    avisarCambio(almacen, cabe ? textos.agregar.agregada(def.nombre) : textos.agregar.sinEspacio(def.nombre));
+    recienAgregada(id, cabe ? textos.agregar.agregada(def.nombre) : textos.agregar.sinEspacio(def.nombre));
   };
+  const destino = useMemo((): Destino => ({
+    mover: (def, e) => motor?.traer(def.tipo, e) ?? false,
+    cancelar: () => { motor?.soltarTraida(); },
+    soltar(def) {
+      const punto = motor?.soltarTraida();
+      if (!punto) return;
+      const id = almacen.getState().agregarPieza({ ...piezaDeCatalogo(def.tipo), ...punto });
+      sesion.getState().elegir([id]);
+      setPestana('agregar');
+    },
+  }), [motor, almacen, sesion]);
 
   const pestanas = <Pestanas nombre={textos.editor.panel} opciones={PESTANAS} valor={pestana} />;
   const contenido = (
     <div ref={panel} tabIndex={-1} className="outline-none">
-      <Tabs.Content value="agregar" className="grid gap-6"><Agregar alAgregar={agregar} /></Tabs.Content>
+      <Tabs.Content value="agregar" className="grid gap-6"><Agregar alAgregar={agregar} destino={destino} /></Tabs.Content>
       <Tabs.Content value="editar" className="grid gap-6">
-        {pieza ? (
-          <EditarPieza key={pieza.id} almacen={almacen} pieza={pieza} contorno={contorno} alElegir={elegir} />
+        {unico?.clase === 'pieza' ? (
+          <EditarPieza key={unico.id} evento={evento} documento={documento} pieza={unico} alElegir={elegir} />
+        ) : elegidos.length > 1 ? (
+          <EditarVarias evento={evento} objetos={elegidos} alElegir={elegir} />
         ) : (
           <EditarLugar
             almacen={almacen}
@@ -114,7 +145,9 @@ export default function Editor() {
           </aside>
         )}
         <main ref={area} className="relative min-w-0 grow overflow-hidden">
-          <Escena almacen={almacen} alAbrir={setMotor} />
+          <Escena evento={evento} alAbrir={setMotor} alMenu={setMenu} />
+          {motor && editable && <BarraPlano sesion={sesion} />}
+          {menu && <MenuEnPunto punto={menu} opciones={opcionesDeSeleccion(evento)} alCerrar={() => { setMenu(null); }} />}
           {motor && vacio && PRIMER_ESCENARIO && (
             <div className="material absolute top-1/4 left-1/2 grid w-72 -translate-x-1/2 gap-3 rounded-2xl p-4 text-center">
               <p>{textos.editor.vacio}</p>

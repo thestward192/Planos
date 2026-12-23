@@ -41,7 +41,7 @@ export function BotonIcono({ icono: Icono, nombre, className = '', ...resto }: P
       type="button"
       aria-label={nombre}
       title={nombre}
-      className={`presionable inline-grid size-11 shrink-0 place-items-center rounded-xl hover:bg-relleno disabled:opacity-40 aria-disabled:opacity-40 ${className}`}
+      className={`presionable inline-grid size-11 shrink-0 place-items-center rounded-xl hover:bg-relleno aria-pressed:bg-pastilla disabled:opacity-40 aria-disabled:opacity-40 ${className}`}
       {...resto}
     >
       <Icono size={22} strokeWidth={1.75} aria-hidden />

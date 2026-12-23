@@ -1,4 +1,5 @@
 import { type Caja, entrarA, type Lugar, salirDePadre } from '../dominio/geometria';
+import type { Separacion } from '../dominio/imanes';
 import type { Punto } from '../dominio/tipos';
 import type { Montado } from './objetos';
 import { escribirNumero } from '../dominio/numeros';
@@ -43,8 +44,12 @@ function distanciaAEscenario(mesa: Montado, escenario: Montado): Cota[] {
   return [linea(mesa.lugar, enLugar(orilla.x, orilla.z, escenario.lugar), texto, true)];
 }
 
+/** Espacio hasta los vecinos, mientras se mueve algo. */
+export const cotasDeSeparacion = (separaciones: Separacion[]): Cota[] =>
+  separaciones.map(({ desde, hasta, metros }) => linea(desde, hasta, enMetros(metros), true));
+
 /** Medidas que se ven sobre el plano. */
-export function calcularCotas({ minX, maxX, minZ, maxZ }: Caja, montados: Montado[], seleccion: string | null): Cota[] {
+export function calcularCotas({ minX, maxX, minZ, maxZ }: Caja, montados: Montado[], seleccion: readonly string[]): Cota[] {
   const cotas = [
     linea({ x: minX, z: maxZ + 0.9 }, { x: maxX, z: maxZ + 0.9 }, enMetros(maxX - minX)),
     linea({ x: minX - 0.9, z: minZ }, { x: minX - 0.9, z: maxZ }, enMetros(maxZ - minZ)),
@@ -56,7 +61,7 @@ export function calcularCotas({ minX, maxX, minZ, maxZ }: Caja, montados: Montad
     const { forma } = m.def.huella(m.pieza);
     const r = forma.t === 'circulo' ? forma.radio : forma.fondo / 2;
     cotas.push({ centro: { x: m.lugar.x, z: m.lugar.z + r + 0.9 }, texto: m.pieza.nombre });
-    if (m.pieza.id === seleccion && escenario) cotas.push(...distanciaAEscenario(m, escenario));
+    if (seleccion.length === 1 && m.pieza.id === seleccion[0] && escenario) cotas.push(...distanciaAEscenario(m, escenario));
   }
   return cotas;
 }

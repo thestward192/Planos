@@ -1,12 +1,10 @@
-import { type Caja, cajaDe, estaDentro, type Lugar } from './geometria';
+import { cajaDe, estaDentro, type Lugar } from './geometria';
 import { bordeDeHuella, type Huella } from './huella';
+import { chocanCajas } from './problemas';
 import type { Punto } from './tipos';
 
 /** Separación entre los lugares que se prueban, en metros. */
 const PASO = 0.5;
-
-const chocan = (a: Caja, b: Caja) =>
-  a.minX < b.maxX && a.maxX > b.minX && a.minZ < b.maxZ && a.maxZ > b.minZ;
 
 /**
  * Lugar libre más cercano a `cerca` donde cabe la huella completa dentro del terreno.
@@ -36,7 +34,7 @@ export function primerLugarLibre(
 
   for (const { x, z } of lugares) {
     const caja = { minX: propia.minX + x, maxX: propia.maxX + x, minZ: propia.minZ + z, maxZ: propia.maxZ + z };
-    if (cajas.some((c) => chocan(c, caja))) continue;
+    if (cajas.some((c) => chocanCajas(c, caja))) continue;
     const esquinas = [caja.minX, caja.maxX].flatMap((ex) => [caja.minZ, caja.maxZ].map((ez) => ({ x: ex, z: ez })));
     // El margen mínimo acepta una pieza justo contra el borde.
     if (esquinas.every((e) => estaDentro(contorno, e, 0.001))) return { x, z };

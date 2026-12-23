@@ -13,7 +13,7 @@ const t = textos.editar;
 
 interface Props {
   almacen: AlmacenVivo;
-  alElegir: (id: string) => void;
+  alElegir: (ids: string[]) => void;
   /** Cambió el tamaño del terreno: hay que volver a encuadrar el plano. */
   alCambiarTerreno: () => void;
 }
@@ -81,7 +81,7 @@ export function EditarLugar({ almacen, alElegir, alCambiarTerreno }: Props) {
         {orden.map((id) => {
           const objeto = objetos[id];
           if (objeto?.clase !== 'pieza') return null;
-          return <Fila key={id} etiqueta={objeto.nombre} valor={objeto.codigo} abre alTocar={() => { alElegir(id); }} />;
+          return <Fila key={id} etiqueta={objeto.nombre} valor={objeto.codigo} abre alTocar={() => { alElegir([id]); }} />;
         })}
         {orden.length === 0 && <p className="px-4 py-3 text-texto2">{t.sinPiezas}</p>}
       </Lista>

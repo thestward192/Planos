@@ -15,10 +15,10 @@ test('capturas de las cinco vistas', async ({ page }) => {
   const errores = await abrir(page);
   for (const { nombre, vista, hora } of CAPTURAS) {
     await page.evaluate(({ vista, hora }) => {
-      const { motor, almacen } = window.prueba;
+      const { motor, almacen, sesion } = window.prueba;
       const { documento, cambiarDocumento } = almacen.getState();
       cambiarDocumento({ ambiente: { ...documento.ambiente, hora } });
-      motor.seleccionar(documento.orden[vista === 'plano' || vista === 'sentarse' ? 3 : 1] ?? null);
+      sesion.getState().elegir(documento.orden.slice(...(vista === 'plano' || vista === 'sentarse' ? [3, 4] : [1, 2])));
       motor.irA(vista, true);
       motor.cuadro(0.25);
       motor.cuadro(0.05);

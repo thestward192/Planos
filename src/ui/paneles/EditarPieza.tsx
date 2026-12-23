@@ -1,12 +1,13 @@
 import { ChevronLeft, Copy, Trash2 } from 'lucide-react';
 import { CATALOGO } from '../../catalogo/indice';
+import { ocupadosDe } from '../../catalogo/ocupados';
 import { cajaDe } from '../../dominio/geometria';
-import type { Pieza, Punto } from '../../dominio/tipos';
-import type { AlmacenVivo } from '../../estado/almacen';
-import { duplicarAlLado } from '../../estado/colocar';
+import { buscarProblemas } from '../../dominio/problemas';
+import type { Documento, Pieza } from '../../dominio/tipos';
+import type { Evento } from '../../estado/evento';
 import { textoDeCampo } from '../../textos/campos';
 import { textos } from '../../textos/es';
-import { avisarCambio } from '../avisarCambio';
+import { eliminarSeleccion } from '../acciones';
 import { Boton } from '../base/Boton';
 import { CampoTexto } from '../base/CampoTexto';
 import { Cantidad } from '../base/Cantidad';
@@ -18,18 +19,31 @@ import { Opciones } from '../base/Opciones';
 const t = textos.editar;
 
 interface Props {
-  almacen: AlmacenVivo;
+  evento: Evento;
+  documento: Documento;
   pieza: Pieza;
-  contorno: Punto[];
-  alElegir: (id: string | null) => void;
+  alElegir: (ids: string[]) => void;
+}
+
+/** Está encimada o fuera del terreno. Es un aviso, no un error: la pieza se queda donde está. */
+function AvisosDeLugar({ documento, id }: { documento: Documento; id: string }) {
+  const problema = buscarProblemas(documento.terreno.contorno, ocupadosDe(documento)).get(id);
+  const nombres = (problema?.encimadaCon ?? []).map((otro) => documento.objetos[otro]?.nombre ?? otro);
+  return (
+    <div role="status" className="text-sm text-error">
+      {nombres.length > 0 && <p>{t.encimada(new Intl.ListFormat('es').format(nombres))}</p>}
+      {problema?.fuera && <p>{t.fuera}</p>}
+    </div>
+  );
 }
 
 /** Se arma solo con lo que declara la pieza en el catálogo: un campo nuevo aparece sin tocar esto. */
-export function EditarPieza({ almacen, pieza, contorno, alElegir }: Props) {
-  const { cambiarPieza, mover, quitar, cerrarGrupo } = almacen.getState();
+export function EditarPieza({ evento, documento, pieza, alElegir }: Props) {
+  const { almacen, comandos } = evento;
+  const { cambiarPieza, mover, cerrarGrupo } = almacen.getState();
   const def = CATALOGO.get(pieza.tipo);
   const { id } = pieza;
-  const caja = cajaDe(contorno);
+  const caja = cajaDe(documento.terreno.contorno);
 
   // Las que caben según la pieza: se le piden de más y ella pone su límite.
   const { asientos } = pieza;
@@ -52,13 +66,14 @@ export function EditarPieza({ almacen, pieza, contorno, alElegir }: Props) {
       <div>
         <button
           type="button"
-          onClick={() => { alElegir(null); }}
+          onClick={() => { alElegir([]); }}
           className="-ml-1 flex min-h-11 items-center gap-1 rounded-lg pr-3 text-texto2"
         >
           <ChevronLeft size={20} aria-hidden />
           {t.volver}
         </button>
         <h2 className="text-titulo font-bold">{pieza.nombre}</h2>
+        <AvisosDeLugar documento={documento} id={id} />
       </div>
 
       <Lista>
@@ -66,7 +81,12 @@ export function EditarPieza({ almacen, pieza, contorno, alElegir }: Props) {
         <CampoTexto etiqueta={t.nombre} valor={pieza.nombre} alCambiar={(nombre) => { cambiarPieza(id, { nombre }); }} />
         <Fila etiqueta={t.codigo} valor={pieza.codigo} />
       </Lista>
+      <Lista pie={t.bloqueadaPie}>
+        <Interruptor etiqueta={t.bloqueada} activo={pieza.bloqueado} alCambiar={comandos.bloquear} />
+      </Lista>
 
+      {/* Bloqueada, los campos se ven pero no se pueden usar */}
+      <div inert={pieza.bloqueado} className="grid gap-6 inert:opacity-40">
       {def && Object.keys(def.medidas).length > 0 && (
         <Lista titulo={t.medidas}>
           {Object.entries(def.medidas).map(([clave, m]) => (
@@ -138,16 +158,15 @@ export function EditarPieza({ almacen, pieza, contorno, alElegir }: Props) {
         />
       </Lista>
 
+      </div>
+
       <div className="grid grid-cols-2 gap-3">
-        <Boton icono={Copy} onClick={() => { alElegir(duplicarAlLado(almacen, pieza)); }}>{t.duplicar}</Boton>
+        <Boton icono={Copy} onClick={comandos.duplicar}>{t.duplicar}</Boton>
         <Boton
           tipo="peligro"
           icono={Trash2}
-          onClick={() => {
-            quitar([id], 'borrar');
-            alElegir(null);
-            avisarCambio(almacen, t.eliminada(pieza.nombre));
-          }}
+          disabled={pieza.bloqueado}
+          onClick={() => { eliminarSeleccion(evento); }}
         >
           {t.eliminar}
         </Boton>

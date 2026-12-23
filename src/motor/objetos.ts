@@ -49,6 +49,8 @@ export function crearObjetos(kit: Kit) {
   const raiz = new Group();
   let montados = new Map<string, Montado>();
   let construidas = 0;
+  /** Pieza que se está trayendo del catálogo. Se ve, pero no es del documento. */
+  let muestra: Montado | null = null;
 
   function quitar({ grupo }: Montado) {
     raiz.remove(grupo.raiz);
@@ -61,6 +63,11 @@ export function crearObjetos(kit: Kit) {
     raiz.add(grupo.raiz);
     construidas += 1;
     return grupo;
+  }
+
+  function colocar({ grupo }: Montado, lugar: Lugar) {
+    grupo.raiz.position.set(lugar.x, 0, lugar.z);
+    grupo.raiz.rotation.y = aRadianes(lugar.giro);
   }
 
   return {
@@ -83,15 +90,32 @@ export function crearObjetos(kit: Kit) {
         if (previo && !sirve) quitar(previo);
         const grupo = sirve ? previo.grupo : construir(pieza, def);
         const lugar = lugarEnTerreno(doc.objetos, id);
-        grupo.raiz.position.set(lugar.x, 0, lugar.z);
-        grupo.raiz.rotation.y = aRadianes(lugar.giro);
+        const montado = { pieza, def, grupo, lugar };
+        colocar(montado, lugar);
         grupo.raiz.visible = !pieza.oculto;
-        nuevos.set(id, { pieza, def, grupo, lugar });
+        nuevos.set(id, montado);
       }
       for (const [id, previo] of montados) if (!nuevos.has(id)) quitar(previo);
       montados = nuevos;
     },
+    /** Mueve en la escena sin tocar el documento, mientras se arrastra. `sincronizar` lo deshace. */
+    ponerLugares(lugares: { id: string; lugar: Lugar }[]) {
+      for (const { id, lugar } of lugares) {
+        const montado = muestra?.pieza.id === id ? muestra : montados.get(id);
+        if (!montado) continue;
+        montado.lugar = lugar;
+        colocar(montado, lugar);
+      }
+    },
+    muestra: () => muestra,
+    ponerMuestra(pieza: Pieza | null): Montado | null {
+      if (muestra) quitar(muestra);
+      const def = pieza && CATALOGO.get(pieza.tipo);
+      muestra = def ? { pieza, def, grupo: construir(pieza, def), lugar: { x: 0, z: 0, giro: 0 } } : null;
+      return muestra;
+    },
     liberar() {
+      if (muestra) quitar(muestra);
       montados.forEach(quitar);
       montados.clear();
     },
