@@ -18,5 +18,5 @@
     "allowImportingTsExtensions": true,
     "noEmit": true
   },
-  "include": ["src", "pruebas", "*.ts"]
+  "include": ["src", "pruebas", "herramientas", "*.ts"]
 }

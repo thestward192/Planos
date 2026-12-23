@@ -1,4 +1,5 @@
 import type { Vector3 } from 'three';
+import { CATALOGO } from '../catalogo/indice';
 import { V } from '../catalogo/kit/geometria';
 import type { Caja } from '../dominio/geometria';
 import { alTerreno, type Montado } from './objetos';
@@ -30,7 +31,9 @@ export interface Encuadre {
 }
 
 export const LENTE_PLANO = 12;
-const OJOS_SENTADO = 1.22;
+/** De donde uno se sienta a los ojos, y altura de un asiento que no la dice. */
+const TORSO = 0.72;
+const ALTO_ASIENTO = 0.5;
 
 export const esEditable = (vista: Vista) => vista === 'plano' || vista === 'tres';
 
@@ -49,9 +52,13 @@ function poseSentado(e: Encuadre): Pose | null {
   const puestos = montado?.def.asientos?.(montado.pieza) ?? [];
   const asiento = puestos[(indice ?? 0) % (puestos.length || 1)];
   if (!montado || !asiento) return null;
+  const a = (asiento.giro * Math.PI) / 180;
+  const ojos = TORSO + (CATALOGO.get(montado.pieza.asientos?.tipo ?? montado.pieza.tipo)?.altoAsiento ?? ALTO_ASIENTO);
+  // El grosor de una alfombra no levanta la vista; una tarima sí
+  const tarima = asiento.altura > 0.05 ? asiento.altura : 0;
   return {
     // Un poco detrás del centro de la silla, donde van los ojos
-    posicion: alTerreno(V(asiento.x * 1.06, OJOS_SENTADO + montado.piso, asiento.z * 1.06), montado.lugar),
+    posicion: alTerreno(V(asiento.x + Math.sin(a) * 0.063, ojos + tarima + montado.piso, asiento.z + Math.cos(a) * 0.063), montado.lugar),
     mira: escena(e).mira,
     lente: 60,
   };

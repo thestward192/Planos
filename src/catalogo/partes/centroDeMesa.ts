@@ -80,19 +80,41 @@ function texturaLetrero(codigo: string) {
   return t;
 }
 
+interface Centro {
+  /** De la mesa, desde el centro: a lo ancho y a lo largo. En una redonda, el radio. */
+  medioAncho: number;
+  medioFondo?: number;
+  /** Balde y vela. Sin sitio para el balde, solo la vela. */
+  centro: boolean;
+  balde?: boolean;
+  /** Letrero con el código. */
+  numero: boolean;
+  codigo: string;
+}
+
 /** Todo lo que va sobre la mesa salvo las copas. El origen es el centro del sobre. */
-export function centroDeMesa(kit: Kit, radio: number, codigo: string) {
-  const k = Math.min(1, radio / 0.75);
+export function centroDeMesa(kit: Kit, { medioAncho, medioFondo = medioAncho, centro, balde: conBalde = true, numero, codigo }: Centro) {
+  const k = Math.min(1, medioAncho / 0.75);
+  const kz = Math.min(1, medioFondo / 0.75);
   const g = new Group();
-  const b = balde(kit);
-  b.position.x = -0.13 * k;
-  const vela = lamparita(kit);
-  vela.position.set(0.2 * k, 0, 0.08);
-  g.add(b, vela);
+  // En una mesa larga se repite, para que le quede cerca a todos
+  const grupos = centro ? Math.max(1, Math.round(medioAncho / 0.9)) : 0;
+  for (let i = 0; i < grupos; i++) {
+    const x = (i - (grupos - 1) / 2) * ((medioAncho * 2) / grupos);
+    const vela = lamparita(kit);
+    if (conBalde) {
+      const b = balde(kit);
+      b.position.x = x - 0.13 * k;
+      vela.position.set(x + 0.2 * k, 0, 0.08 * Math.min(1, kz * 1.5));
+      g.add(b);
+    } else vela.position.x = x;
+    g.add(vela);
+  }
+  if (!numero) return g;
   const material = new MeshStandardMaterial({ map: texturaLetrero(codigo), roughness: 0.8 });
   for (const s of [0, Math.PI]) {
     const cara = new Mesh(kit.geo('letrero', () => new PlaneGeometry(0.15, 0.094)), material);
-    cara.position.set(0.12 * k + Math.sin(s) * 0.01, 0.055, -0.2 * k + Math.cos(s) * 0.012);
+    cara.position.set(0.12 * k + Math.sin(s) * 0.01, 0.055, -0.2 * kz + Math.cos(s) * 0.012);
     cara.rotation.set(s ? 0.22 : -0.22, s, 0, 'YXZ');
     cara.castShadow = true;
     g.add(cara);

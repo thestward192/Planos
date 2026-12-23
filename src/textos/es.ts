@@ -218,6 +218,8 @@ export const textos = {
     medidas: 'Medidas',
     estilo: 'Estilo y opciones',
     sillas: 'Sillas',
+    puestos: 'Puestos del sofá',
+    tipoPie: 'Al cambiar de tipo se conservan el lugar, el giro, la tela y las sillas que quepan.',
     sillasQueCaben: (n: number) => `Con estas medidas caben hasta ${String(n)}.`,
     posicion: 'Posición y giro',
     posicionPie: 'Desde el centro del terreno. A lo largo: hacia el público es positivo.',
@@ -256,9 +258,9 @@ export const textos = {
   /** Nombres de lo que declara el catálogo. Si falta uno, se muestra la clave con mayúscula. */
   campos: {
     familias: { escenarios: 'Escenario', mesas: 'Mesas', asientos: 'Sillas' },
-    medidas: { radioExt: 'Radio exterior', radioInt: 'Radio interior', ancho: 'Ancho', fondo: 'Fondo', alto: 'Alto', torre: 'Alto de las torres', diametro: 'Diámetro' },
-    estilos: { luces: 'Luces', tela: 'Tela' },
-    opciones: { cordon: 'Cordón VIP' },
+    medidas: { radioExt: 'Radio exterior', radioInt: 'Radio interior', ancho: 'Ancho', fondo: 'Fondo', alto: 'Alto', torre: 'Alto de las torres', diametro: 'Diámetro', altoTarima: 'Alto de la tarima' },
+    estilos: { luces: 'Luces', tela: 'Tela', telaMantel: 'Color del mantel' },
+    opciones: { cordon: 'Cordón VIP', alfombra: 'Alfombra', tarima: 'Tarima propia', mantel: 'Mantel', centro: 'Centro de mesa', numero: 'Número visible' },
     valores: {
       atardecer: 'Atardecer',
       tropical: 'Tropical',

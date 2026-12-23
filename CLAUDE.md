@@ -30,7 +30,7 @@ App web para diseñar lugares y eventos: se arma en un plano 2D con medidas real
 - Los avisos de aforo y seguridad son una guía; la app lo dice y nunca promete cumplimiento legal.
 
 ## Comandos
-`npm run dev` · `npm run check` (tipos + lint + pruebas) · `npm run capturas`
+`npm run dev` · `npm run check` (tipos + lint + pruebas) · `npm run capturas` · `npm run miniaturas` (al crear o cambiar piezas)
 
 ## Documentos
 | Archivo | Cuándo leerlo |

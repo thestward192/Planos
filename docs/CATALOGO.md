@@ -20,6 +20,10 @@ El tipo exacto está en `src/catalogo/contrato.ts`. `Grupo` es `{ raiz, animar?,
 
 El panel de edición se arma solo con `medidas`, `estilos` y `opciones`. Sus nombres visibles van en `textos.campos` y `muestras` da los colores de cada estilo. **Agregar una pieza no debe requerir cambios en la interfaz.**
 
+`soloCon: { altoTarima: 'tarima' }` esconde una medida o estilo mientras su opción esté apagada. Las opciones comunes de las mesas están en `partes/vestir.ts`; una mesa de cuatro lados se declara con `mesaRecta()` y un conjunto con sofá propio con `mesaConSofa()` (sus puestos son `integrado`: no lleva sillas aparte). Cada asiento dice su `altoAsiento`, que usa la vista Sentarse.
+
+`npm run miniaturas` hace la imagen de cada pieza en `public/miniaturas/`. Hay que correrlo al crear o cambiar una pieza y guardar las imágenes en Git; una prueba avisa si falta alguna.
+
 Las sillas son piezas independientes: la mesa solo da las posiciones y se le puede poner cualquier silla.
 
 Medidas iniciales aproximadas; todas se ajustan. ★ = ya existe en `referencia/piezas.js`.
@@ -45,8 +49,8 @@ Partes que se encienden y ajustan por separado: estructura, techo, pantallas (ca
 | Rectangular | 1,8 × 0,8 | 6 |
 | Imperial | 4 × 1,1 | 14 |
 | Coctelera alta | Ø 0,7, alto 1,1 | 0 a 4 bancos |
-| Lounge VIP | Mesa baja 1,2 × 0,6 | Sofá en U para 8 |
-| Reservado | 2,4 × 2 | Sillón curvo para 6 |
+| Lounge VIP | Conjunto 2,9 × 2,6, mesa baja 1,2 × 0,6 | Sofá en U para 8 |
+| Reservado | Conjunto 2,4 × 2 | Sillón curvo para 6 |
 
 Opciones: cordón ★, alfombra, mantel, centro de mesa, tarima propia de 0,2 a 0,6 m, número visible.
 

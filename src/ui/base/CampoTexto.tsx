@@ -31,7 +31,7 @@ export function CampoTexto({ etiqueta, valor, alCambiar }: Props) {
             setBorrador(null);
           }
         }}
-        className="h-8 min-w-0 grow rounded-lg px-2 text-right text-texto2 focus:bg-relleno focus:text-texto"
+        className="h-8 w-0 min-w-0 grow rounded-lg px-2 text-right text-texto2 focus:bg-relleno focus:text-texto"
       />
     </label>
   );

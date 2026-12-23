@@ -59,7 +59,11 @@ export interface DefPieza {
   opciones: Record<string, boolean>;
   /** Colores de muestra por estilo y valor, para elegirlos a la vista en el panel. */
   muestras?: Record<string, Readonly<Record<string, readonly string[]>>>;
+  /** Medidas o estilos que solo cuentan con una opción encendida: campo → opción. El panel los esconde sin ella. */
+  soloCon?: Readonly<Record<string, string>>;
   asientoBase?: NonNullable<Pieza['asientos']>;
+  /** Solo asientos: altura en metros a la que uno se sienta. */
+  altoAsiento?: number;
   huella: (p: Pieza) => Huella;
   /** Contra qué se choca al caminar. Si falta, se usa la huella. */
   choque?: (p: Pieza) => Huella;
@@ -71,6 +75,17 @@ export interface DefPieza {
 }
 
 export const definirPieza = (definicion: DefPieza): DefPieza => definicion;
+
+/** Los puestos son parte de la pieza, como en un sofá: no se le ponen sillas. */
+export const ASIENTO_INTEGRADO = 'integrado';
+
+/** Cuántos puestos caben según las medidas: se le piden de más y la pieza pone su límite. */
+export const puestosQueCaben = (def: DefPieza, p: Pieza): number =>
+  (p.asientos && def.asientos ? def.asientos({ ...p, asientos: { ...p.asientos, cantidad: 9999 } }).length : 0);
+
+/** Opción guardada o, si el documento no la trae, la inicial del catálogo. */
+export const opcion = (p: Pieza, def: DefPieza['opciones'], clave: string): boolean =>
+  p.opciones[clave] ?? def[clave] ?? false;
 
 /** Medida guardada o, si el documento no la trae, la inicial del catálogo. */
 export const medida = (p: Pieza, def: DefPieza['medidas'], clave: string): number =>

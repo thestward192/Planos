@@ -1,26 +1,35 @@
 import { Color, CylinderGeometry, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, RingGeometry, TorusGeometry } from 'three';
 import { radioDeSillas, sillasQueCaben } from '../../dominio/calculos/sillas';
 import type { Pieza } from '../../dominio/tipos';
-import { definirPieza, medida, type Asiento, type DefPieza } from '../contrato';
-import { MUESTRAS_TELA } from '../kit/colores';
+import { definirPieza, medida, opcion, type Asiento, type DefPieza } from '../contrato';
 import { malla, torno, V } from '../kit/geometria';
 import { centroDeMesa, geoCopa } from '../partes/centroDeMesa';
+import { contornoRedondeado } from '../../dominio/camino';
 import { cordonVip } from '../partes/cordon';
+import { GRUESO_MANTEL, mantel } from '../partes/mantel';
+import { ALTO_TARIMA, opcionesDeMesa, pisoDeMesa, sobreSuTarima, vestidoDeMesa } from '../partes/vestir';
 
 const medidas: DefPieza['medidas'] = {
   diametro: { base: 1.5, min: 0.9, max: 2.4, paso: 0.1, unidad: 'm' },
   alto: { base: 0.75, min: 0.6, max: 1.1, paso: 0.05, unidad: 'm' },
+  ...ALTO_TARIMA,
 };
+const opciones = opcionesDeMesa({ cordon: true, alfombra: true });
 const radioDe = (p: Pieza) => medida(p, medidas, 'diametro') / 2;
+
+const huella: DefPieza['huella'] = (p) => ({
+  forma: { t: 'circulo', radio: radioDe(p) + 0.85 + (p.opciones.cordon ? 0.33 : 0) },
+});
 
 function asientos(p: Pieza): Asiento[] {
   const diametro = radioDe(p) * 2;
   const r = radioDeSillas(diametro);
+  const altura = pisoDeMesa(p, opciones) + 0.012;
   const n = Math.min(p.asientos?.cantidad ?? 0, sillasQueCaben(diametro));
   return Array.from({ length: n }, (_, i) => {
     const vuelta = (i + 0.5) / n;
     const a = vuelta * Math.PI * 2;
-    return { x: Math.sin(a) * r, z: Math.cos(a) * r, giro: vuelta * 360, altura: 0.012 };
+    return { x: Math.sin(a) * r, z: Math.cos(a) * r, giro: vuelta * 360, altura };
   });
 }
 
@@ -29,13 +38,10 @@ export default definirPieza({
   familia: 'mesas',
   nombre: 'Mesa redonda',
   medidas,
-  estilos: { tela: ['coral', 'esmeralda', 'hueso', 'noche'] },
-  muestras: { tela: MUESTRAS_TELA },
-  opciones: { cordon: true },
+  opciones,
+  ...vestidoDeMesa(),
   asientoBase: { tipo: 'asiento.sillon', cantidad: 6, disposicion: 'repartidas' },
-  huella: (p) => ({
-    forma: { t: 'circulo', radio: radioDe(p) + 0.85 + (p.opciones.cordon ? 0.33 : 0) },
-  }),
+  huella,
   choque: (p) => ({ forma: { t: 'circulo', radio: radioDe(p) + 0.75 } }),
   asientos,
 
@@ -45,6 +51,7 @@ export default definirPieza({
     const H = medida(p, medidas, 'alto');
     const geo = (parte: string, crear: Parameters<typeof kit.geo>[1]) =>
       kit.geo(`mesa.redonda:${parte}:${String(R)}:${String(H)}`, crear);
+    const con = (clave: string) => opcion(p, opciones, clave);
     const raiz = new Group();
 
     const alfombra = malla(geo('alfombra', () => new CylinderGeometry(R + 0.8, R + 0.8, 0.012, 72)), mat.alfombra, 0, 0.007, 0);
@@ -56,9 +63,8 @@ export default definirPieza({
       kit.material('mesa:luz', () => new MeshBasicMaterial({ color: new Color('#ffb070').multiplyScalar(1.5) })),
     );
     luz.position.y = H - 0.045;
+    if (con('alfombra')) raiz.add(alfombra, filo);
     raiz.add(
-      alfombra,
-      filo,
       malla(geo('sobre', () => new CylinderGeometry(R, R, 0.035, 80)), mat.sobre, 0, H - 0.018, 0),
       malla(geo('borde', () => new TorusGeometry(R, 0.019, 10, 90).rotateX(Math.PI / 2)), mat.laton, 0, H - 0.018, 0),
       luz,
@@ -67,19 +73,23 @@ export default definirPieza({
       ), mat.laton, 0, 0.012, 0),
     );
 
+    const conMantel = con('mantel');
+    if (conMantel) raiz.add(mantel(kit, `o${String(R)}`, contornoRedondeado(R * 2, R * 2, R), H, 0.26, p.estilo.telaMantel ?? 'hueso'));
+    const encima = H + (conMantel ? GRUESO_MANTEL : 0);
+
     // Una copa por puesto
     const puestos = asientos(p);
     const copas = new InstancedMesh(geoCopa(kit), mat.vidrio, puestos.length);
     const m = new Matrix4();
     puestos.forEach(({ giro }, i) => {
       const a = (giro * Math.PI) / 180 + 0.16;
-      copas.setMatrixAt(i, m.makeTranslation(Math.sin(a) * (R - 0.17), H, Math.cos(a) * (R - 0.17)));
+      copas.setMatrixAt(i, m.makeTranslation(Math.sin(a) * (R - 0.17), encima, Math.cos(a) * (R - 0.17)));
     });
-    const centro = centroDeMesa(kit, R, p.codigo);
-    centro.position.y = H;
+    const centro = centroDeMesa(kit, { medioAncho: R, centro: con('centro'), numero: con('numero'), codigo: p.codigo });
+    centro.position.y = encima;
     raiz.add(copas, centro);
 
     if (p.opciones.cordon) raiz.add(cordonVip(kit, R + 1.02));
-    return { raiz, vela: V(0, H + 1.15, 0) };
+    return sobreSuTarima(kit, { raiz, vela: V(0, H + 1.15, 0) }, huella(p), pisoDeMesa(p, opciones));
   },
 });

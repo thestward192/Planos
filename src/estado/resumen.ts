@@ -101,7 +101,9 @@ function materiales(doc: Documento): Material[] {
       extras.push([`${silla.nombre}${tela}`, sillasDe(o)]);
     }
     for (const [opcion, activa] of Object.entries(o.opciones)) {
-      if (activa) extras.push([`${textoDeCampo('opciones', opcion)} por mesa`, 1]);
+      if (!activa || !(opcion in def.opciones)) continue;
+      const nombre = textoDeCampo('opciones', opcion);
+      extras.push([/mesa$/.test(nombre) ? nombre : `${nombre} por mesa`, 1]);
     }
   }
   for (const [nombre, n] of extras) sumarA(piezas, nombre, n);

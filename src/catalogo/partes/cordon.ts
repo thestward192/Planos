@@ -1,4 +1,4 @@
-import { type BufferGeometry, CylinderGeometry, Group, QuadraticBezierCurve3, SphereGeometry, TubeGeometry } from 'three';
+import { type BufferGeometry, CylinderGeometry, Group, QuadraticBezierCurve3, SphereGeometry, TubeGeometry, type Vector3 } from 'three';
 import { malla, unir, V } from '../kit/geometria';
 import type { Kit } from '../kit/kit';
 
@@ -10,8 +10,34 @@ export function cordonVip(kit: Kit, radio: number) {
     const a = ((i + 0.5) / POSTES) * Math.PI * 2;
     return V(Math.sin(a) * radio, 0, Math.cos(a) * radio);
   });
+  return cordonPorPuntos(kit, String(radio), puntos);
+}
+
+/** Lo que se aleja la fila de postes de lo que rodea, y lo que ocupa en total. */
+const A_POSTES = 0.17;
+export const ESPACIO_CORDON = 0.33;
+const PASO = 1.5;
+const ENTRADA = 1.1;
+
+/** Cordón alrededor de un rectángulo, con poste en cada esquina y la entrada al centro de un lado. */
+export function cordonRecto(kit: Kit, ancho: number, fondo: number, entrada: 'atras' | 'adelante') {
+  const [x, z] = [ancho / 2 + A_POSTES, fondo / 2 + A_POSTES];
+  // Se arma con la entrada en +Z; para tenerla adelante se da media vuelta
+  const hueco = Math.min(ENTRADA / 2, x * 0.6);
+  const esquinas = [V(hueco, 0, z), V(x, 0, z), V(x, 0, -z), V(-x, 0, -z), V(-x, 0, z), V(-hueco, 0, z)];
+  const puntos = esquinas.flatMap((b, i) => {
+    const a = esquinas[i - 1];
+    if (!a) return [b];
+    const n = Math.max(1, Math.round(a.distanceTo(b) / PASO));
+    return Array.from({ length: n }, (_, k) => a.clone().lerp(b, (k + 1) / n));
+  });
+  const g = cordonPorPuntos(kit, `recto:${String(ancho)}:${String(fondo)}`, puntos);
+  if (entrada === 'adelante') g.rotation.y = Math.PI;
+  return g;
+}
+
+function cordonPorPuntos(kit: Kit, clave: string, puntos: Vector3[]) {
   const g = new Group();
-  const clave = String(radio);
   g.add(
     malla(kit.geo(`cordon:postes:${clave}`, () =>
       unir(puntos.flatMap((p): BufferGeometry[] => [

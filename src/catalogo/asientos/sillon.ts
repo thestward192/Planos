@@ -1,5 +1,6 @@
 import { type BufferGeometry, CylinderGeometry, ExtrudeGeometry, Group, MathUtils, Shape, SphereGeometry } from 'three';
 import { definirPieza, type DefPieza } from '../contrato';
+import { MUESTRAS_TELA } from '../kit/colores';
 import { malla, tubo, unir, V } from '../kit/geometria';
 
 function geoTela() {
@@ -50,7 +51,9 @@ export default definirPieza({
   nombre: 'Sillón bajo',
   medidas: {},
   estilos: { tela: ['coral', 'esmeralda', 'hueso', 'noche'] },
+  muestras: { tela: MUESTRAS_TELA },
   opciones: {},
+  altoAsiento: 0.5,
   huella: () => ({ forma: { t: 'circulo', radio: 0.32 } }),
   asientos: () => [{ x: 0, z: 0, giro: 0, altura: 0 }],
   partes,

@@ -10,7 +10,8 @@
     "lint": "eslint . --max-warnings 0",
     "pruebas": "vitest run",
     "check": "npm run tipos && npm run lint && npm run pruebas",
-    "capturas": "playwright test"
+    "capturas": "playwright test",
+    "miniaturas": "playwright test --config miniaturas.config.ts"
   },
   "dependencies": {
     "dexie": "^4.4.7",

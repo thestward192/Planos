@@ -1,4 +1,5 @@
 import { ChevronLeft, Copy, LogOut, Trash2 } from 'lucide-react';
+import { cambiosDeTipo, tiposComo } from '../../catalogo/cambiarTipo';
 import { CATALOGO } from '../../catalogo/indice';
 import { problemasDe } from '../../catalogo/ocupados';
 import { puntosDeForma } from '../../dominio/forma';
@@ -13,6 +14,7 @@ import { Interruptor } from '../base/Interruptor';
 import { Fila, Lista } from '../base/Lista';
 import { Medida } from '../base/Medida';
 import { CamposPieza } from './CamposPieza';
+import { TipoDePieza } from './TipoDePieza';
 
 const t = textos.editar;
 
@@ -76,7 +78,9 @@ export function EditarPieza({ evento, documento, pieza, alElegir }: Props) {
       </div>
 
       <Lista>
-        <Fila etiqueta={t.tipo} valor={def?.nombre ?? pieza.tipo} />
+        {!def || pieza.bloqueado || tiposComo(pieza.tipo).length < 2
+          ? <Fila etiqueta={t.tipo} valor={def?.nombre ?? pieza.tipo} />
+          : <TipoDePieza pie={t.tipoPie} tipo={pieza.tipo} alCambiar={(tipo) => { cambiarPieza(id, cambiosDeTipo(pieza, tipo)); }} />}
         <CampoTexto etiqueta={t.nombre} valor={pieza.nombre} alCambiar={(nombre) => { cambiarPieza(id, { nombre }); }} />
         <Fila etiqueta={t.codigo} valor={pieza.codigo} />
       </Lista>

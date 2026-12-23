@@ -1,4 +1,5 @@
 import { cajaDe, entrarA, type Lugar, rectanguloDe, salirDePadre } from '../dominio/geometria';
+import { bordeDeHuella } from '../dominio/huella';
 import type { Separacion } from '../dominio/imanes';
 import type { Punto } from '../dominio/tipos';
 import { ladosMedidos, TERRENO } from '../dominio/contorno';
@@ -43,6 +44,20 @@ function cotasDeEscenario(escenario: Montado): Cota[] {
     linea(enLugar(-w, d + 1.5, lugar), enLugar(w, d + 1.5, lugar), enMetros(ancho), deLaPieza(escenario, 'ancho')),
     linea(enLugar(-w - 2.6, -d, lugar), enLugar(-w - 2.6, d, lugar), enMetros(fondo), deLaPieza(escenario, 'fondo')),
   ];
+}
+
+/** Ancho y fondo de una mesa de cuatro lados, justo afuera de su huella. */
+function ladosDeMesa(mesa: Montado): Cota[] {
+  const { forma } = mesa.def.huella(mesa.pieza);
+  const { ancho, fondo } = mesa.pieza.medidas;
+  if (forma.t !== 'rect' || ancho === undefined || fondo === undefined) return [];
+  const [w, d, x, z] = [ancho / 2, fondo / 2, forma.ancho / 2 + 0.35, forma.fondo / 2 + 0.35];
+  const { lugar } = mesa;
+  // Con el plano alejado se encimarían con el nombre: ahí queda solo la línea
+  return [
+    linea(enLugar(-w, z, lugar), enLugar(w, z, lugar), enMetros(ancho), deLaPieza(mesa, 'ancho')),
+    linea(enLugar(-x, -d, lugar), enLugar(-x, d, lugar), enMetros(fondo), deLaPieza(mesa, 'fondo')),
+  ].map((cota) => ({ ...cota, cabe: Math.min(x, z) * 1.4 }));
 }
 
 /** Del centro de la mesa a la orilla más cercana de la tarima. */
@@ -96,17 +111,20 @@ export function calcularCotas(contorno: Punto[], montados: Montado[], seleccion:
     if (m.def.familia === 'escenarios') cotas.push(...cotasDeEscenario(m));
     if (m.def.familia !== 'mesas') continue;
     const { forma } = m.def.huella(m.pieza);
-    const r = forma.t === 'circulo' ? forma.radio : forma.fondo / 2;
+    // Una mesa girada baja más: el nombre va debajo de lo que ocupa de verdad
+    const caja = forma.t === 'rect' ? cajaDe(bordeDeHuella({ forma }, m.lugar)) : null;
+    const r = forma.t === 'circulo' ? forma.radio : ((caja?.maxZ ?? 0) - m.lugar.z);
     const sola = seleccion.length === 1 && m.pieza.id === seleccion[0];
     const medida = sola ? deLaPieza(m, 'diametro') : {};
     const texto = medida.editar ? `${m.pieza.nombre} · Ø ${enMetros(medida.editar.valor)}` : m.pieza.nombre;
     if (m.pieza.padre !== null && !sola) {
       // En una sección las mesas van juntas: el nombre va sobre la mesa, o solo el número si está lejos
       const corto = /\d+$/.exec(m.pieza.codigo)?.[0] ?? '';
-      cotas.push({ centro: m.lugar, texto, corto, cabe: r * 2 });
+      cotas.push({ centro: m.lugar, texto, corto, cabe: forma.t === 'circulo' ? r * 2 : Math.min(forma.ancho, forma.fondo) });
       continue;
     }
     cotas.push({ centro: { x: m.lugar.x, z: m.lugar.z + r + 0.9 }, texto, ...medida });
+    if (sola) cotas.push(...ladosDeMesa(m));
     if (sola && escenario) cotas.push(...distanciaAEscenario(m, escenario));
   }
   return cotas;

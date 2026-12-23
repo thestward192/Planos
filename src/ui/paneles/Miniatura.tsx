@@ -1,9 +1,25 @@
+import { useState } from 'react';
 import type { DefPieza } from '../../catalogo/contrato';
 import { piezaDeCatalogo } from '../../catalogo/indice';
 import type { Pieza } from '../../dominio/tipos';
 
-/** Dibujo de la pieza vista desde arriba, a partir de su huella y sus sillas. Sirve para cualquier pieza. */
-export function Miniatura({ def }: { def: DefPieza }) {
+/** Imagen de la pieza, hecha con `npm run miniaturas`. Si falta, su dibujo visto desde arriba. */
+export function Miniatura({ def, grande = false }: { def: DefPieza; grande?: boolean }) {
+  const [falta, setFalta] = useState(false);
+  const tamano = grande ? 'size-20' : 'size-12';
+  if (falta) return <DesdeArriba def={def} tamano={tamano} />;
+  return (
+    <img
+      src={`${import.meta.env.BASE_URL}miniaturas/${def.tipo}.webp`}
+      alt=""
+      draggable={false}
+      onError={() => { setFalta(true); }}
+      className={`${tamano} shrink-0 rounded-lg ${grande ? '' : 'bg-relleno'} object-contain`}
+    />
+  );
+}
+
+function DesdeArriba({ def, tamano }: { def: DefPieza; tamano: string }) {
   const pieza: Pieza = {
     ...piezaDeCatalogo(def.tipo),
     id: '', codigo: '', clase: 'pieza', padre: null, giro: 0, bloqueado: false, oculto: false,
@@ -18,7 +34,7 @@ export function Miniatura({ def }: { def: DefPieza }) {
     <svg
       aria-hidden
       viewBox={`${String(-lado / 2)} ${String(-lado / 2)} ${String(lado)} ${String(lado)}`}
-      className="size-12 shrink-0 rounded-lg bg-relleno fill-apagado"
+      className={`${tamano} shrink-0 rounded-lg bg-relleno fill-apagado`}
     >
       {forma.t === 'rect' ? (
         <rect x={-ancho / 2} y={-fondo / 2} width={ancho} height={fondo} rx={lado * 0.04} />

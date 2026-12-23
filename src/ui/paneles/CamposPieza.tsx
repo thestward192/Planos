@@ -1,4 +1,4 @@
-import type { DefPieza } from '../../catalogo/contrato';
+import { ASIENTO_INTEGRADO, type DefPieza, puestosQueCaben } from '../../catalogo/contrato';
 import type { CambiosPieza } from '../../estado/acciones';
 import type { Pieza } from '../../dominio/tipos';
 import { textoDeCampo } from '../../textos/campos';
@@ -21,15 +21,19 @@ interface Props {
 
 /** Medidas, sillas y estilo de una pieza. Sale de lo que declara el catálogo: un campo nuevo aparece sin tocar esto. */
 export function CamposPieza({ def, pieza, alCambiar, alTerminar }: Props) {
-  // Las que caben según la pieza: se le piden de más y ella pone su límite.
   const { asientos } = pieza;
-  const caben = asientos && def.asientos ? def.asientos({ ...pieza, asientos: { ...asientos, cantidad: 9999 } }).length : 0;
+  const caben = puestosQueCaben(def, pieza);
+  const puestos = asientos?.tipo === ASIENTO_INTEGRADO ? t.puestos : t.sillas;
+  const cuenta = ([clave]: [string, unknown]) => {
+    const opcion = def.soloCon?.[clave];
+    return opcion === undefined || (pieza.opciones[opcion] ?? def.opciones[opcion] ?? false);
+  };
 
   return (
     <>
       {Object.keys(def.medidas).length > 0 && (
         <Lista titulo={t.medidas}>
-          {Object.entries(def.medidas).map(([clave, m]) => (
+          {Object.entries(def.medidas).filter(cuenta).map(([clave, m]) => (
             <Medida
               key={clave}
               etiqueta={textoDeCampo('medidas', clave)}
@@ -46,9 +50,9 @@ export function CamposPieza({ def, pieza, alCambiar, alTerminar }: Props) {
       )}
 
       {asientos && caben > 0 && (
-        <Lista titulo={t.sillas} pie={t.sillasQueCaben(caben)}>
+        <Lista titulo={puestos} pie={t.sillasQueCaben(caben)}>
           <Cantidad
-            etiqueta={t.sillas}
+            etiqueta={puestos}
             valor={Math.min(asientos.cantidad, caben)}
             min={0}
             max={caben}
@@ -59,7 +63,7 @@ export function CamposPieza({ def, pieza, alCambiar, alTerminar }: Props) {
 
       {Object.keys({ ...def.estilos, ...def.opciones }).length > 0 && (
         <Lista titulo={t.estilo}>
-          {Object.entries(def.estilos).map(([clave, valores]) => (
+          {Object.entries(def.estilos).filter(cuenta).map(([clave, valores]) => (
             <Opciones
               key={clave}
               etiqueta={textoDeCampo('estilos', clave)}

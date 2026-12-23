@@ -1,5 +1,6 @@
 import { RotateCcw } from 'lucide-react';
 import { useState } from 'react';
+import { conTipo } from '../../catalogo/cambiarTipo';
 import { CATALOGO } from '../../catalogo/indice';
 import type { Documento, Sector } from '../../dominio/tipos';
 import type { Evento } from '../../estado/evento';
@@ -13,6 +14,7 @@ import { Fila, Lista } from '../base/Lista';
 import { Medida } from '../base/Medida';
 import { Opciones } from '../base/Opciones';
 import { CamposPieza } from './CamposPieza';
+import { TipoDePieza } from './TipoDePieza';
 
 const t = textos.llenado;
 const PATRONES = (['cuadricula', 'intercalado', 'curva'] as const).map((valor) => ({ valor, texto: t.patrones[valor] }));
@@ -71,6 +73,13 @@ export function LlenadoMesas({ evento, documento, sector, contenido }: Props) {
       <Lista titulo={t.titulo} pie={t.pie}>
         <Interruptor etiqueta={t.automatico} activo alCambiar={() => { poner({ automatico: false }); }} />
         <p role="status" className="px-4 py-3">{resultado}</p>
+        <TipoDePieza
+          tipo={contenido.mesa}
+          alCambiar={(mesa) => {
+            const { medidas, estilo, opciones, asientos } = conTipo(modelo, mesa);
+            poner({ mesa, plantilla: { medidas, estilo, opciones, ...(asientos && { asientos }) } });
+          }}
+        />
         <Interruptor
           etiqueta={t.maxima}
           activo={cantidad === 'maxima'}
@@ -113,7 +122,7 @@ export function LlenadoMesas({ evento, documento, sector, contenido }: Props) {
           </div>
         )}
         {def && (
-          <Fila etiqueta={t.diseno} valor={viendoMesa ? t.ocultar : def.nombre} abre alTocar={() => { setViendoMesa(!viendoMesa); }} />
+          <Fila etiqueta={t.diseno} valor={viendoMesa ? t.ocultar : ''} abre alTocar={() => { setViendoMesa(!viendoMesa); }} />
         )}
       </Lista>
       {def && viendoMesa && (
