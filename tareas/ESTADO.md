@@ -6,7 +6,7 @@ Peso: **L** liviana, **M** media, **P** pesada (conviene empezar con contexto li
 ## Fase 0: base → `fase-0.md`
 - [x] 0.1 Proyecto y herramientas (L)
 - [x] 0.2 Datos, validación e historial (M)
-- [ ] 0.3 Motor 3D con el aspecto aprobado (P)
+- [x] 0.3 Motor 3D con el aspecto aprobado (P)
 - [ ] 0.4 Componentes de interfaz estilo iPhone (M)
 
 ## Fase 1: editor → `fase-1.md`
@@ -47,3 +47,4 @@ Peso: **L** liviana, **M** media, **P** pesada (conviene empezar con contexto li
 _(una línea por tarea: qué quedó distinto a lo planeado y qué debe saber la siguiente)_
 - **0.1** Solo se instaló lo que usa la base; `three@0.170.0`, Zustand, Immer, Zod, Dexie, Radix y demás se instalan en la tarea que los use. El nombre de la app sale de `nombreApp` en `src/textos/es.ts` (también el título de la página). El lint impide React en `motor` y `dominio`, three en `dominio` y archivos de más de 300 líneas. `npm run capturas` corre `pruebas/capturas/*.spec.ts` en el puerto 5199 y guarda en `capturas/` (fuera de Git); por ahora solo toma la página inicial, las 5 vistas llegan en 0.3. Los colores completos van en `src/estilos.css` en 0.4.
 - **0.2** `crearAlmacen(documento)` en `src/estado/almacen.ts` es un almacén de Zustand sin React: el motor usa `subscribe` y compara `documento.objetos` por id (lo que no cambió conserva la misma referencia). Para un deslizador, pasar `{ grupo: 'clave' }` en cada cambio y llamar a `cerrarGrupo()` al soltar. Posición y giro solo cambian con `mover` (relativos al padre), que marca `fijada` en piezas dentro de un sector. Archivos: `leerDocumento(texto)`. El prototipo se importa como `escenario.dj` (ancho, fondo, alto, torre; estilo luces) y `mesa.redonda` (diametro, alto; estilo tela; opción cordon; asientos `asiento.sillon`): 0.3 debe usar esos nombres. Pendiente para después: mínimos y máximos (van en el catálogo), respetar `bloqueado` (1.2), cambiar de Tipo y "Renumerar".
+- **0.3** `crearMotor(contenedor, almacen)` en `src/motor/motor.ts`: `irA(vista)`, `seleccionar(id)`, `fijarMargenes({ izquierda, derecha, abajo })` para centrar la escena en lo que deja libre el panel (1.1 debe usarlo), `otraSilla()`, `caminarHacia()` y `liberar()`. Comparado cuadro a cuadro con el prototipo: menos de 0,02 % de píxeles distintos en 3D. Las medidas del plano son una capa SVG + HTML (`cotas.ts` calcula, `capa.ts` dibuja). `src/ui/Editor.tsx` es provisional (0.4 y 1.1 lo reemplazan) y abre `src/estado/ejemplo.ts` hasta que haya proyectos. En desarrollo, `?quieto` detiene el bucle y `window.prueba` da el motor y el almacén. Pendiente: seleccionar y arrastrar (1.2); los sectores todavía no se dibujan (2.1); cada mesa suma unas 20 llamadas de dibujo, así que antes de llenar sectores (2.2) hay que repetir mesas iguales por instancias.

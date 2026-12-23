@@ -5,10 +5,73 @@
   color-scheme: dark;
   --fondo: #0e0f11;
   --texto: #f4f4f2;
+  --tarjeta: #1a1c1f;
+  --elevado: #25282c;
+  --acento: #ede8df;
+  --sobre-acento: #17191c;
 }
 
 body {
   background: var(--fondo);
   color: var(--texto);
   font-family: -apple-system, BlinkMacSystemFont, 'Inter', system-ui, sans-serif;
+}
+
+/* Escena: lienzo y capa de medidas que arma src/motor. Sobre el plano no cambia con el tema. */
+.lienzo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+.capa-plano {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+
+  svg {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+  }
+
+  .cota {
+    stroke: rgba(255, 255, 255, 0.6);
+    stroke-width: 1.5;
+  }
+
+  .seleccion,
+  .seleccion-borde {
+    fill: none;
+    stroke: #ede8df;
+    stroke-width: 2;
+    stroke-linejoin: round;
+  }
+
+  .seleccion-borde {
+    stroke: #1a1c1f;
+    stroke-width: 4;
+  }
+
+  span {
+    position: absolute;
+    left: 0;
+    top: 0;
+    padding: 2px 8px;
+    border-radius: 6px;
+    background: #1a1c1f;
+    color: #f4f4f2;
+    font-size: 13px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .destacada {
+    background: #ede8df;
+    color: #17191c;
+  }
 }

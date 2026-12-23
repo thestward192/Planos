@@ -4,6 +4,8 @@ const url = 'http://localhost:5199';
 
 export default defineConfig({
   testDir: 'pruebas/capturas',
+  fullyParallel: true,
+  timeout: 60_000,
   use: {
     baseURL: url,
     viewport: { width: 1100, height: 720 },

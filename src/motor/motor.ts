@@ -1,0 +1,193 @@
+import { MathUtils } from 'three';
+import { crearKit } from '../catalogo/kit/kit';
+import { cuantoDeNoche } from '../dominio/ambiente';
+import { bordeDeHuella } from '../dominio/huella';
+import type { Documento } from '../dominio/tipos';
+import type { crearAlmacen } from '../estado/almacen';
+import { crearBucle } from './bucle';
+import { crearCamaras } from './camaras';
+import { crearCapa } from './capa';
+import { crearControles } from './controles';
+import { calcularCotas } from './cotas';
+import { crearCielo } from './entorno/cielo';
+import { crearEntorno } from './entorno/entorno';
+import { crearLuces } from './luces';
+import { crearObjetos } from './objetos';
+import { type Encuadre, esEditable, type Margenes, type Vista } from './poses';
+import { crearRender } from './render';
+
+/**
+ * Escena 3D y plano de un documento, dibujados dentro de `contenedor`.
+ * Escucha el almacén y actualiza solo lo que cambió. Sin React.
+ */
+export function crearMotor(contenedor: HTMLElement, almacen: ReturnType<typeof crearAlmacen>) {
+  const quieto = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const lienzo = document.createElement('canvas');
+  lienzo.className = 'lienzo';
+  const render = crearRender(lienzo);
+  contenedor.append(lienzo);
+  const { escena, camara } = render;
+
+  const kit = crearKit();
+  const cielo = crearCielo();
+  const luces = crearLuces(escena);
+  const objetos = crearObjetos(kit);
+  const capa = crearCapa(contenedor);
+  let doc = almacen.getState().documento;
+  let entorno = crearEntorno(doc.terreno.contorno, kit);
+  escena.add(cielo.malla, entorno.grupo, objetos.raiz);
+
+  let ancho = 1;
+  let alto = 1;
+  let margenes: Margenes = { izquierda: 0, derecha: 0, abajo: 0 };
+  let seleccion: string | null = null;
+  let silla = 0;
+  let segundos = 6;
+  let noche = cuantoDeNoche(doc.ambiente.hora);
+
+  const escenario = () => objetos.lista().find((m) => m.grupo.iluminacion);
+  function encuadre(): Encuadre {
+    const conSillas = objetos.lista().filter((m) => (m.def.asientos?.(m.pieza).length ?? 0) > 0);
+    const montado = conSillas.find((m) => m.pieza.id === seleccion) ?? conSillas[0];
+    return {
+      ancho, alto, margenes, caja: entorno.caja, escenario: escenario(),
+      puesto: montado && { montado, indice: silla },
+    };
+  }
+  const camaras = crearCamaras(camara, lienzo, encuadre, quieto);
+  const controles = crearControles(lienzo, camara, camaras, () => ({
+    caja: entorno.caja,
+    montados: objetos.lista(),
+  }));
+
+  function actualizarMarcas() {
+    const elegido = seleccion === null ? undefined : objetos.buscar(seleccion);
+    capa.ponerCotas(calcularCotas(entorno.caja, objetos.lista(), seleccion));
+    capa.ponerContorno(
+      elegido ? bordeDeHuella(elegido.def.huella(elegido.pieza), elegido.lugar, 0.05) : [],
+    );
+  }
+
+  function sincronizar(nuevo: Documento) {
+    if (nuevo.terreno.contorno !== doc.terreno.contorno) {
+      escena.remove(entorno.grupo);
+      entorno.liberar();
+      entorno = crearEntorno(nuevo.terreno.contorno, kit);
+      escena.add(entorno.grupo);
+    }
+    doc = nuevo;
+    objetos.sincronizar(nuevo);
+    luces.ajustarTerreno(entorno.caja);
+    luces.seguirEscenario(escenario());
+    actualizarMarcas();
+    render.pedirSombras();
+  }
+
+  function cuadro(dt: number) {
+    if (!quieto) segundos += dt;
+    if (camaras.enTransicion()) render.pedirSombras();
+    controles.actualizar(dt);
+    camaras.actualizar(dt);
+    const plano = camaras.plano();
+    noche += (cuantoDeNoche(doc.ambiente.hora) - noche) * (quieto ? 1 : Math.min(1, dt * 4));
+
+    const encendido = noche * 0.92 + 0.08;
+    const montados = objetos.lista();
+    for (const { grupo } of montados) {
+      grupo.animar?.(segundos, encendido);
+      grupo.verHaces?.(noche > 0.03 && plano < 0.3);
+    }
+    // En el plano las piezas se aplanan; al pasar a 3D crecen desde el piso
+    objetos.raiz.scale.y = MathUtils.lerp(1, 0.05, plano);
+
+    cielo.ponerNoche(noche);
+    cielo.malla.position.copy(camara.position).setY(0);
+    entorno.actualizar(noche, plano);
+    render.neblina.density = 0.007 * (1 - plano);
+    luces.colorDeNeblina(render.neblina.color, noche);
+    luces.ponerVelas(montados, camara.position);
+    luces.actualizar({ noche, plano, segundos, quieto });
+    render.brillo.strength = MathUtils.lerp(0.05, 0.42, noche) * (1 - 0.8 * plano);
+    render.renderer.toneMappingExposure = MathUtils.lerp(0.8, 1.12, noche);
+    capa.actualizar(camara, ancho, alto, plano, esEditable(camaras.vista()));
+    render.dibujar(dt);
+  }
+
+  function medir() {
+    ancho = Math.max(1, contenedor.clientWidth);
+    alto = Math.max(1, contenedor.clientHeight);
+    render.medir(ancho, alto);
+    // Al caminar o estar sentado se conserva el lugar; el plano y el 3D se vuelven a encuadrar
+    if (esEditable(camaras.vista())) camaras.irA(camaras.vista(), true);
+  }
+
+  sincronizar(doc);
+  medir();
+  const tamanos = new ResizeObserver(() => {
+    if (contenedor.clientWidth !== ancho || contenedor.clientHeight !== alto) medir();
+  });
+  tamanos.observe(contenedor);
+  const dejarDeEscuchar = almacen.subscribe((nuevo, viejo) => {
+    if (nuevo.documento !== viejo.documento) sincronizar(nuevo.documento);
+  });
+  const bucle = crearBucle(cuadro, render.bajarResolucion);
+
+  return {
+    iniciar: bucle.iniciar,
+    detener: bucle.detener,
+    /** Dibuja un solo cuadro. Para capturas y pruebas, con el bucle detenido. */
+    cuadro,
+    vista: camaras.vista,
+    irA(vista: Vista, deUnaVez = false) {
+      controles.soltarTodo();
+      camaras.irA(vista, deUnaVez);
+    },
+    /** Pasa al siguiente puesto de la mesa. */
+    otraSilla() {
+      silla += 1;
+      camaras.irA('sentarse');
+    },
+    seleccionar(id: string | null) {
+      seleccion = id;
+      silla = 0;
+      actualizarMarcas();
+    },
+    fijarMargenes(nuevos: Margenes) {
+      margenes = nuevos;
+      camaras.irA(camaras.vista(), true);
+    },
+    caminarHacia: controles.caminarHacia,
+    /** Datos para pruebas y rendimiento. */
+    informe: () => ({
+      construidas: objetos.construidas(),
+      camara: camara.position.toArray(),
+      memoria: { ...render.renderer.info.memory },
+    }),
+    contarLlamadas() {
+      const { info } = render.renderer;
+      info.autoReset = false;
+      info.reset();
+      cuadro(0);
+      const { calls } = info.render;
+      info.autoReset = true;
+      return calls;
+    },
+    liberar() {
+      bucle.detener();
+      dejarDeEscuchar();
+      tamanos.disconnect();
+      controles.liberar();
+      camaras.liberar();
+      capa.liberar();
+      objetos.liberar();
+      entorno.liberar();
+      cielo.liberar();
+      luces.liberar();
+      kit.liberar();
+      render.liberar();
+      lienzo.remove();
+    },
+  };
+}
+
+export type Motor = ReturnType<typeof crearMotor>;

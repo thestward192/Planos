@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { sillasQueCaben } from './calculos/sillas';
 import { nuevoId } from './codigos';
 import { contornoRectangular, documentoNuevo } from './documentoNuevo';
 import type { Documento, Pieza } from './tipos';
@@ -45,10 +46,6 @@ const esquemaV1 = z.object({
 
 type ObjetoV1 = z.infer<typeof esquemaV1>['objetos'][number];
 
-/** El prototipo nunca dibujaba más sillas de las que caben; se guarda lo que se veía. */
-const sillasQueCaben = (diametro: number) =>
-  Math.floor((2 * Math.PI * (diametro / 2 + 0.3)) / 0.68);
-
 function convertirObjeto(viejo: ObjetoV1): Pieza {
   const base = {
     id: nuevoId(),
@@ -81,6 +78,7 @@ function convertirObjeto(viejo: ObjetoV1): Pieza {
     opciones: { cordon },
     asientos: {
       tipo: 'asiento.sillon',
+      // El prototipo nunca dibujaba más sillas de las que caben; se guarda lo que se veía.
       cantidad: Math.min(sillas, sillasQueCaben(diametro)),
       disposicion: 'repartidas',
     },

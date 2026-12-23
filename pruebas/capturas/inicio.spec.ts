@@ -1,7 +1,10 @@
 import { expect, test } from '@playwright/test';
 import { textos } from '../../src/textos/es';
 
-test('la página abre sin errores', async ({ page }) => {
+// En pequeño: aquí solo importa que abra, y el bucle real compite con las otras pruebas.
+test.use({ viewport: { width: 480, height: 320 } });
+
+test('la página abre sin errores y el bucle dibuja', async ({ page }) => {
   const errores: string[] = [];
   page.on('pageerror', (error) => errores.push(error.message));
   page.on('console', (mensaje) => {
@@ -10,7 +13,6 @@ test('la página abre sin errores', async ({ page }) => {
 
   await page.goto('/');
   await expect(page).toHaveTitle(textos.nombreApp);
-  await expect(page.getByRole('heading', { name: textos.nombreApp })).toBeVisible();
-  await page.screenshot({ path: 'capturas/inicio.png' });
+  await expect(page.getByRole('button', { name: textos.vistas.caminar })).toBeVisible({ timeout: 30_000 });
   expect(errores).toEqual([]);
 });

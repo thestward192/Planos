@@ -8,12 +8,16 @@ export default definirPieza({
   medidas: { diametro: { base: 1.5, min: .9, max: 2.4, paso: .1, unidad: 'm' } },
   estilos: { tela: ['coral', 'esmeralda', 'hueso', 'noche'] },
   opciones: { cordon: true },
-  huella: (p) => Forma,               // espacio que ocupa en el piso, con sillas
+  huella: (p) => Huella,              // espacio que ocupa en el piso, con sillas
   asientos: (p) => Asiento[],         // posición, giro y altura de cada puesto
+  asientoBase: { tipo: 'asiento.sillon', cantidad: 6, disposicion: 'repartidas' },
+  choque: (p) => Huella,              // opcional: contra qué se choca al caminar
   construir: (p, kit) => Grupo,       // geometría; kit = materiales y ayudas compartidas
   materialesLista: (p) => Renglon[],  // para cotizar
 });
 ```
+El tipo exacto está en `src/catalogo/contrato.ts`. `Grupo` es `{ raiz, animar?, verHaces?, iluminacion?, mira?, vela? }`: la pieza dice dónde irían las luces y el motor pone ahí su grupo fijo. Una silla define además `partes(estilo, kit)`, que el motor repite por instancias. Geometría repetida: `kit.geo(clave, crear)`. Partes fijas de una pieza grande: `fundir()`.
+
 El panel de edición se arma solo con `medidas`, `estilos` y `opciones`. **Agregar una pieza no debe requerir cambios en la interfaz.**
 
 Las sillas son piezas independientes: la mesa solo da las posiciones y se le puede poner cualquier silla.
