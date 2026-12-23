@@ -107,6 +107,15 @@ export function crearObjetos(kit: Kit) {
         colocar(montado, lugar);
       }
     },
+    /** Rehace una pieza con otros datos sin tocar el documento, mientras se estira. `sincronizar` lo deshace. */
+    ponerPieza(pieza: Pieza, lugar: Lugar) {
+      const previo = montados.get(pieza.id);
+      if (!previo) return;
+      quitar(previo);
+      const montado = { pieza, def: previo.def, grupo: construir(pieza, previo.def), lugar };
+      colocar(montado, lugar);
+      montados.set(pieza.id, montado);
+    },
     muestra: () => muestra,
     ponerMuestra(pieza: Pieza | null): Montado | null {
       if (muestra) quitar(muestra);

@@ -13,6 +13,8 @@ export interface PropsNumero {
   alCambiar: (valor: number) => void;
   /** Al soltar o confirmar: aquí se llama a `cerrarGrupo()` del almacén. */
   alTerminar?: () => void;
+  /** Se escribió algo que no se pudo usar tal cual. Para campos que se cierran al aplicar. */
+  alLimitar?: (mensaje: string) => void;
 }
 
 export function conUnidad(valor: number, unidad: string, decimales: number): string {
@@ -25,20 +27,24 @@ export function conUnidad(valor: number, unidad: string, decimales: number): str
  * o al salir y se descarta con Esc. Si se pasa del límite, queda en el límite y lo dice.
  */
 export function useCampoNumero(props: PropsNumero, decimales: number) {
-  const { etiqueta, valor, min, max, unidad = '', alCambiar, alTerminar } = props;
+  const { etiqueta, valor, min, max, unidad = '', alCambiar, alTerminar, alLimitar } = props;
   const [borrador, setBorrador] = useState<string | null>(null);
   const [mensaje, setMensaje] = useState('');
+  const avisar = (texto: string) => {
+    setMensaje(texto);
+    alLimitar?.(texto);
+  };
 
   const aplicar = () => {
     if (borrador === null) return;
     setBorrador(null);
     const leido = leerNumero(borrador, decimales);
     if (leido === null) {
-      setMensaje(decimales === 0 ? textos.base.noEsEntero : textos.base.noEsNumero);
+      avisar(decimales === 0 ? textos.base.noEsEntero : textos.base.noEsNumero);
       return;
     }
-    if (leido < min) setMensaje(textos.base.minimo(conUnidad(min, unidad, decimales)));
-    else if (leido > max) setMensaje(textos.base.maximo(conUnidad(max, unidad, decimales)));
+    if (leido < min) avisar(textos.base.minimo(conUnidad(min, unidad, decimales)));
+    else if (leido > max) avisar(textos.base.maximo(conUnidad(max, unidad, decimales)));
     const nuevo = Math.min(max, Math.max(min, leido));
     if (nuevo !== valor) {
       alCambiar(nuevo);

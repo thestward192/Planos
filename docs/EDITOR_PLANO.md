@@ -36,6 +36,19 @@ Un clic en una mesa dentro de un sector selecciona el **sector**. Con doble clic
 - "Mirar al escenario" orienta mesas y butacas.
 - Convertir contenido (mesas ↔ butacas ↔ de pie) muestra antes qué va a cambiar.
 
+### Secciones que tiene que poder armar
+Ejemplo del dueño: `referencia/secciones/plano-por-secciones.webp`. Es referencia de **qué se puede armar**, no de aspecto ni de interfaz.
+- En un mismo evento conviven secciones distintas: mesas VIP al frente, zonas de pie a los lados y bloques de butacas al centro y en diagonal.
+- Cualquier sección cambia de forma: rectangular, circular, en arco o libre, con esquinas que se agregan, mueven y quitan. Ninguna obliga a usar un cuadrado.
+- Cada sección tiene nombre, color y tipo de contenido visibles en el plano, y todo se puede cambiar después de creada.
+- **Borde de la sección:** ninguno, cinta con postes, cordón VIP, valla o baranda. Sigue la forma, se elige qué lados lo llevan y se le abren entradas con ancho ajustable. Una zona de pie nueva sale con cinta.
+- **Bloques de butacas:** se giran, se recortan con la forma de la sección y dejan libre lo que haya encima (columnas, consola). Los números de fila se ven a ambos lados.
+- **Numeración seguida entre bloques:** el bloque izquierdo va de 1 a 9 y el derecho sigue de 10 a 18, con las mismas filas.
+- Las secciones elevadas (balcones, tarimas VIP) tienen altura de piso.
+
+## Terreno
+El lugar también se define y se ajusta: rectangular (se estira de los lados y esquinas) o libre (se mueven, agregan y quitan esquinas). El largo de cada lado se toca para escribirlo. Se edita con el botón Ajustar terreno, para no moverlo sin querer.
+
 ## Avisos en el plano
 Una pieza encimada o fuera del terreno se marca en rojo con texto en el panel. **Nunca se impide** poner algo: se avisa y la persona decide.
 

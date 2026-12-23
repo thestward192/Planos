@@ -49,14 +49,18 @@ export function EditarPieza({ evento, documento, pieza, alElegir }: Props) {
   const { asientos } = pieza;
   const caben = asientos && def?.asientos ? def.asientos({ ...pieza, asientos: { ...asientos, cantidad: 9999 } }).length : 0;
 
+  // El terreno puede no estar centrado en el origen; dentro de un sector ya es relativo a él
+  const centro = pieza.padre === null
+    ? { x: (caja.minX + caja.maxX) / 2, z: (caja.minZ + caja.maxZ) / 2 }
+    : { x: 0, z: 0 };
   const posicion = (eje: 'x' | 'z', etiqueta: string, min: number, max: number) => (
     <Medida
       etiqueta={etiqueta}
-      valor={pieza[eje]}
-      min={Math.min(min, pieza[eje])}
-      max={Math.max(max, pieza[eje])}
+      valor={pieza[eje] - centro[eje]}
+      min={Math.min(min, pieza[eje]) - centro[eje]}
+      max={Math.max(max, pieza[eje]) - centro[eje]}
       paso={0.25}
-      alCambiar={(valor) => { mover([{ id, [eje]: valor }], { grupo: `${id}:${eje}` }); }}
+      alCambiar={(valor) => { mover([{ id, [eje]: valor + centro[eje] }], { grupo: `${id}:${eje}` }); }}
       alTerminar={cerrarGrupo}
     />
   );

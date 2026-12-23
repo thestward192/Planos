@@ -1,6 +1,8 @@
-import { type Caja, entrarA, type Lugar, salirDePadre } from '../dominio/geometria';
+import { cajaDe, entrarA, type Lugar, rectanguloDe, salirDePadre } from '../dominio/geometria';
 import type { Separacion } from '../dominio/imanes';
 import type { Punto } from '../dominio/tipos';
+import { ladosMedidos, TERRENO } from '../dominio/contorno';
+import type { DatoMedido, MedidaEditable } from '../estado/medidas';
 import type { Montado } from './objetos';
 import { escribirNumero } from '../dominio/numeros';
 
@@ -11,22 +13,32 @@ export interface Cota {
   texto: string;
   /** Relacionada con lo seleccionado. */
   destacada?: boolean;
+  /** Se puede tocar para escribirla. */
+  editar?: MedidaEditable;
 }
 
 const enMetros = (n: number) => `${escribirNumero(n)} m`;
 
-function linea(a: Punto, b: Punto, texto: string, destacada = false): Cota {
-  return { linea: [a, b], centro: { x: (a.x + b.x) / 2, z: (a.z + b.z) / 2 }, texto, destacada };
+function linea(a: Punto, b: Punto, texto: string, extra: Pick<Cota, 'destacada' | 'editar'> = {}): Cota {
+  return { linea: [a, b], centro: { x: (a.x + b.x) / 2, z: (a.z + b.z) / 2 }, texto, ...extra };
 }
 
 const enLugar = (x: number, z: number, lugar: Lugar): Punto => salirDePadre({ x, z, giro: 0 }, lugar);
 
-function cotasDeEscenario({ pieza, lugar }: Montado): Cota[] {
+/** Medida de una pieza, si declara esa medida y no está bloqueada. */
+function deLaPieza({ def, pieza }: Montado, clave: string): Pick<Cota, 'editar'> {
+  const m = def.medidas[clave];
+  if (!m || pieza.bloqueado || !pieza.id) return {};
+  return { editar: { dato: { t: 'pieza', id: pieza.id, clave }, valor: pieza.medidas[clave] ?? m.base, min: m.min, max: m.max } };
+}
+
+function cotasDeEscenario(escenario: Montado): Cota[] {
+  const { pieza, lugar } = escenario;
   const { ancho = 0, fondo = 0 } = pieza.medidas;
   const [w, d] = [ancho / 2, fondo / 2];
   return [
-    linea(enLugar(-w, d + 1.5, lugar), enLugar(w, d + 1.5, lugar), enMetros(ancho)),
-    linea(enLugar(-w - 2.6, -d, lugar), enLugar(-w - 2.6, d, lugar), enMetros(fondo)),
+    linea(enLugar(-w, d + 1.5, lugar), enLugar(w, d + 1.5, lugar), enMetros(ancho), deLaPieza(escenario, 'ancho')),
+    linea(enLugar(-w - 2.6, -d, lugar), enLugar(-w - 2.6, d, lugar), enMetros(fondo), deLaPieza(escenario, 'fondo')),
   ];
 }
 
@@ -41,27 +53,52 @@ function distanciaAEscenario(mesa: Montado, escenario: Montado): Cota[] {
   const distancia = Math.hypot(p.x - orilla.x, p.z - orilla.z);
   if (distancia <= 1) return [];
   const texto = `a ${enMetros(Math.round(distancia * 10) / 10)}`;
-  return [linea(mesa.lugar, enLugar(orilla.x, orilla.z, escenario.lugar), texto, true)];
+  const hasta = enLugar(orilla.x, orilla.z, escenario.lugar);
+  const { x, z } = mesa.lugar;
+  const dato: DatoMedido = { t: 'distancia', id: mesa.pieza.id, centro: { x, z }, hasta };
+  const editable = !mesa.pieza.bloqueado && mesa.pieza.id !== '';
+  return [linea(mesa.lugar, hasta, texto, {
+    destacada: true, ...(editable && { editar: { dato, valor: distancia, min: 0, max: TERRENO.max } }),
+  })];
 }
 
 /** Espacio hasta los vecinos, mientras se mueve algo. */
 export const cotasDeSeparacion = (separaciones: Separacion[]): Cota[] =>
-  separaciones.map(({ desde, hasta, metros }) => linea(desde, hasta, enMetros(metros), true));
+  separaciones.map(({ desde, hasta, metros }) => linea(desde, hasta, enMetros(metros), { destacada: true }));
+
+/** Ancho y fondo si es un rectángulo; si es de forma libre, el largo de cada lado. */
+function cotasDeTerreno(contorno: Punto[]): Cota[] {
+  const { min, max } = TERRENO;
+  if (!rectanguloDe(contorno)) {
+    return ladosMedidos(contorno).map(({ desde, hasta, largo, afuera }, indice) => {
+      const correr = (p: Punto) => ({ x: p.x + afuera.x * 0.9, z: p.z + afuera.z * 0.9 });
+      return linea(correr(desde), correr(hasta), enMetros(largo), {
+        editar: { dato: { t: 'lado', indice }, valor: largo, min: 0.5, max },
+      });
+    });
+  }
+  const { minX, maxX, minZ, maxZ } = cajaDe(contorno);
+  const editar = (clave: 'ancho' | 'fondo', valor: number) => ({ editar: { dato: { t: 'terreno' as const, clave }, valor, min, max } });
+  return [
+    linea({ x: minX, z: maxZ + 0.9 }, { x: maxX, z: maxZ + 0.9 }, enMetros(maxX - minX), editar('ancho', maxX - minX)),
+    linea({ x: minX - 0.9, z: minZ }, { x: minX - 0.9, z: maxZ }, enMetros(maxZ - minZ), editar('fondo', maxZ - minZ)),
+  ];
+}
 
 /** Medidas que se ven sobre el plano. */
-export function calcularCotas({ minX, maxX, minZ, maxZ }: Caja, montados: Montado[], seleccion: readonly string[]): Cota[] {
-  const cotas = [
-    linea({ x: minX, z: maxZ + 0.9 }, { x: maxX, z: maxZ + 0.9 }, enMetros(maxX - minX)),
-    linea({ x: minX - 0.9, z: minZ }, { x: minX - 0.9, z: maxZ }, enMetros(maxZ - minZ)),
-  ];
+export function calcularCotas(contorno: Punto[], montados: Montado[], seleccion: readonly string[]): Cota[] {
+  const cotas = cotasDeTerreno(contorno);
   const escenario = montados.find((m) => m.def.familia === 'escenarios');
   for (const m of montados) {
     if (m.def.familia === 'escenarios') cotas.push(...cotasDeEscenario(m));
     if (m.def.familia !== 'mesas') continue;
     const { forma } = m.def.huella(m.pieza);
     const r = forma.t === 'circulo' ? forma.radio : forma.fondo / 2;
-    cotas.push({ centro: { x: m.lugar.x, z: m.lugar.z + r + 0.9 }, texto: m.pieza.nombre });
-    if (seleccion.length === 1 && m.pieza.id === seleccion[0] && escenario) cotas.push(...distanciaAEscenario(m, escenario));
+    const sola = seleccion.length === 1 && m.pieza.id === seleccion[0];
+    const medida = sola ? deLaPieza(m, 'diametro') : {};
+    const texto = medida.editar ? `${m.pieza.nombre} · Ø ${enMetros(medida.editar.valor)}` : m.pieza.nombre;
+    cotas.push({ centro: { x: m.lugar.x, z: m.lugar.z + r + 0.9 }, texto, ...medida });
+    if (sola && escenario) cotas.push(...distanciaAEscenario(m, escenario));
   }
   return cotas;
 }

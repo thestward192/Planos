@@ -1,35 +1,37 @@
 import { useStore } from 'zustand';
-import { contornoRectangular } from '../../dominio/documentoNuevo';
+import { TERRENO, terrenoConMedidas } from '../../dominio/contorno';
 import { rectanguloDe } from '../../dominio/geometria';
 import { horaATexto, textoAHora } from '../../dominio/hora';
-import type { AlmacenVivo } from '../../estado/almacen';
+import type { Evento } from '../../estado/evento';
 import { textos } from '../../textos/es';
 import { CampoTexto } from '../base/CampoTexto';
 import { Deslizador } from '../base/Deslizador';
 import { Fila, Lista } from '../base/Lista';
 import { Medida } from '../base/Medida';
+import { FormaTerreno } from './FormaTerreno';
 
 const t = textos.editar;
 
 interface Props {
-  almacen: AlmacenVivo;
+  evento: Evento;
   alElegir: (ids: string[]) => void;
+  /** Se va a ajustar el terreno en el plano. */
+  alAjustar: () => void;
   /** Cambió el tamaño del terreno: hay que volver a encuadrar el plano. */
   alCambiarTerreno: () => void;
 }
 
 /** Lo que se edita sin nada seleccionado: el evento, su terreno, la hora y la lista de piezas. */
-export function EditarLugar({ almacen, alElegir, alCambiarTerreno }: Props) {
+export function EditarLugar({ evento, alElegir, alAjustar, alCambiarTerreno }: Props) {
+  const { almacen } = evento;
   const { nombre, terreno, ambiente, objetos, orden } = useStore(almacen, (s) => s.documento);
   const { cambiarDocumento, cerrarGrupo } = almacen.getState();
   const caja = rectanguloDe(terreno.contorno);
   const hora = horaATexto(ambiente.hora);
 
-  const cambiarTerreno = (ancho: number, fondo: number) => {
-    if (!caja) return;
-    const centro = { x: (caja.minX + caja.maxX) / 2, z: (caja.minZ + caja.maxZ) / 2 };
-    const contorno = contornoRectangular(ancho, fondo).map((p) => ({ x: p.x + centro.x, z: p.z + centro.z }));
-    cambiarDocumento({ terreno: { ...terreno, contorno } }, { grupo: 'terreno' });
+  const cambiarTerreno = (medidas: { ancho?: number; fondo?: number }) => {
+    const contorno = terrenoConMedidas(terreno.contorno, medidas);
+    if (contorno) cambiarDocumento({ terreno: { ...terreno, contorno } }, { grupo: 'terreno' });
   };
   const ponerHora = (nueva: number) => {
     cambiarDocumento({ ambiente: { ...ambiente, hora: nueva } }, { grupo: 'hora' });
@@ -40,17 +42,17 @@ export function EditarLugar({ almacen, alElegir, alCambiarTerreno }: Props) {
   };
 
   const [ancho, fondo] = caja ? [caja.maxX - caja.minX, caja.maxZ - caja.minZ] : [0, 0];
-  const limites = { min: 5, max: 200, paso: 0.5, alTerminar: terminarTerreno };
+  const limites = { ...TERRENO, alTerminar: terminarTerreno };
   return (
     <>
-      <Lista titulo={t.lugar} {...(!caja && { pie: t.terrenoLibre })}>
+      <Lista titulo={t.lugar}>
         <CampoTexto
           etiqueta={t.nombre}
           valor={nombre}
           alCambiar={(nuevo) => { cambiarDocumento({ nombre: nuevo }); }}
         />
-        {caja && <Medida etiqueta={t.ancho} valor={ancho} {...limites} alCambiar={(n) => { cambiarTerreno(n, fondo); }} />}
-        {caja && <Medida etiqueta={t.fondo} valor={fondo} {...limites} alCambiar={(n) => { cambiarTerreno(ancho, n); }} />}
+        {caja && <Medida etiqueta={t.ancho} valor={ancho} {...limites} alCambiar={(n) => { cambiarTerreno({ ancho: n }); }} />}
+        {caja && <Medida etiqueta={t.fondo} valor={fondo} {...limites} alCambiar={(n) => { cambiarTerreno({ fondo: n }); }} />}
         <div className="px-4">
           <label className="flex min-h-11 items-center gap-3">
             <span className="grow py-2">{t.hora}</span>
@@ -77,6 +79,7 @@ export function EditarLugar({ almacen, alElegir, alCambiarTerreno }: Props) {
           />
         </div>
       </Lista>
+      <FormaTerreno evento={evento} alAjustar={alAjustar} />
       <Lista titulo={t.piezas}>
         {orden.map((id) => {
           const objeto = objetos[id];

@@ -1,25 +1,36 @@
-import { type Caja, esquinasDe } from '../dominio/geometria';
+import { type Caja, esquinasDe, type Lugar } from '../dominio/geometria';
 import { bordeDeHuella } from '../dominio/huella';
 import { buscarProblemas } from '../dominio/problemas';
+import { escribirNumero } from '../dominio/numeros';
 import type { Punto } from '../dominio/tipos';
+import type { Sesion } from '../estado/sesion';
+import { controlesDePieza, controlesDeTerreno } from './agarres';
+import type { EnVivo } from './ajuste';
 import type { Ayudas } from './arrastre';
 import type { Figura } from './capa';
-import { calcularCotas, cotasDeSeparacion } from './cotas';
+import { calcularCotas, type Cota, cotasDeSeparacion } from './cotas';
 import type { Montado } from './objetos';
 
 interface Entrada {
   contorno: Punto[];
-  terreno: Caja;
   montados: Montado[];
   /** Pieza que se está trayendo del catálogo. */
   muestra: Montado | null;
-  seleccion: readonly string[];
+  sesion: Pick<Sesion, 'seleccion' | 'terreno' | 'vertice'>;
   ayudas: Ayudas;
+  /** Lo que se está estirando o girando. */
+  vivo: EnVivo;
   recuadro: Caja | null;
 }
 
+/** Ángulo sobre la pieza mientras se gira. */
+const cotaDeGiro = ({ x, z, giro }: Lugar): Cota =>
+  ({ centro: { x, z }, texto: `${escribirNumero(giro)}°`, destacada: true });
+
 /** Todo lo que se dibuja encima de la escena: medidas, selección, guías y piezas mal puestas. */
-export function calcularMarcas({ contorno, terreno, montados, muestra, seleccion, ayudas, recuadro }: Entrada) {
+export function calcularMarcas({ contorno: guardado, montados, muestra, sesion, ayudas, vivo, recuadro }: Entrada) {
+  const contorno = vivo.contorno ?? guardado;
+  const { seleccion } = sesion;
   const todos = muestra ? [...montados, muestra] : montados;
   const elegidas = muestra ? [muestra.pieza.id] : seleccion;
   const ocupados = todos.map((m) => ({ id: m.pieza.id, huella: m.def.huella(m.pieza), lugar: m.lugar }));
@@ -34,11 +45,18 @@ export function calcularMarcas({ contorno, terreno, montados, muestra, seleccion
     const puntos = bordeDeHuella(huella, lugar, 0.05);
     figuras.push({ clase: 'seleccion-borde', puntos }, { clase: 'seleccion', puntos });
   }
-  for (const { desde, hasta } of ayudas.guias) figuras.push({ clase: 'guia', puntos: [desde, hasta] });
+  if (sesion.terreno) figuras.push({ clase: 'seleccion-borde', puntos: contorno }, { clase: 'seleccion', puntos: contorno });
+  const sola = seleccion.length === 1 && !muestra ? montados.find((m) => m.pieza.id === seleccion[0]) : undefined;
+  for (const { desde, hasta } of [...ayudas.guias, ...vivo.guias]) figuras.push({ clase: 'guia', puntos: [desde, hasta] });
   if (recuadro) figuras.push({ clase: 'recuadro', puntos: esquinasDe(recuadro) });
 
   return {
-    cotas: [...calcularCotas(terreno, todos, elegidas), ...cotasDeSeparacion(ayudas.separaciones)],
+    cotas: [
+      ...calcularCotas(contorno, todos, elegidas),
+      ...cotasDeSeparacion(ayudas.separaciones),
+      ...(sola && vivo.girando ? [cotaDeGiro(sola.lugar)] : []),
+    ],
     figuras,
+    controles: sola ? controlesDePieza(sola) : controlesDeTerreno(contorno, sesion),
   };
 }

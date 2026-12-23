@@ -218,6 +218,23 @@
     stroke-width: 1.5;
   }
 
+  .control {
+    fill: #ede8df;
+    stroke: #1a1c1f;
+    stroke-width: 2;
+  }
+
+  .medio {
+    fill: #1a1c1f;
+    stroke: #ede8df;
+  }
+
+  .elegido {
+    fill: #1a1c1f;
+    stroke: #ede8df;
+    stroke-width: 4;
+  }
+
   .recuadro {
     fill: rgba(237, 232, 223, 0.14);
     stroke: #ede8df;

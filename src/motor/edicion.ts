@@ -3,7 +3,11 @@ import { bordeDeHuella } from '../dominio/huella';
 import { chocanCajas } from '../dominio/problemas';
 import type { Punto } from '../dominio/tipos';
 import type { AlmacenVivo } from '../estado/almacen';
+import type { MedidaEditable } from '../estado/medidas';
 import type { SesionViva } from '../estado/sesion';
+import type { Agarre } from './agarres';
+import type { Ajustador } from './ajuste';
+import { type Apuntado, esMouse } from './apuntado';
 import { type Arrastre, crearArrastre } from './arrastre';
 import type { Camaras } from './camaras';
 import type { Objetos } from './objetos';
@@ -14,12 +18,11 @@ import { esDeUnControl } from './teclas';
 
 /** Píxeles que se puede mover un clic o un toque sin que cuente como arrastre. */
 const TEMBLOR = { mouse: 4, dedo: 10 };
-const MARGEN_DEDO = 12;
 const TOQUE_SOSTENIDO = 500;
 
 interface Gesto {
   /** `toque`: la cámara se encarga del movimiento y aquí solo importa si fue un clic. */
-  tipo: 'pieza' | 'recuadro' | 'toque';
+  tipo: 'pieza' | 'recuadro' | 'agarre' | 'toque';
   puntero: PointerEvent;
   /** Último lugar del puntero. */
   ultimo: PointerEvent;
@@ -30,12 +33,15 @@ interface Gesto {
   altura: number;
   moviendo: boolean;
   arrastre?: Arrastre;
+  agarre?: Agarre | undefined;
 }
 
 export interface Mundo {
   lienzo: HTMLElement;
   puntero: Puntero;
   seguidor: Seguidor;
+  ajustador: Ajustador;
+  apuntado: Apuntado;
   camaras: Camaras;
   objetos: Objetos;
   almacen: AlmacenVivo;
@@ -44,13 +50,13 @@ export interface Mundo {
   /** Algo se movió: hay que actualizar marcas y sombras. */
   alMover: () => void;
   alMenu: (donde: { x: number; y: number }) => void;
+  /** Tocaron una medida del plano, para escribirla. */
+  alMedida: (medida: MedidaEditable, donde: { x: number; y: number }) => void;
 }
-
-const esMouse = (e: PointerEvent) => e.pointerType === 'mouse';
 
 /** Seleccionar y mover piezas con mouse, dedo o lápiz. Decide qué gestos son suyos y cuáles de la cámara. */
 export function crearEdicion({
-  lienzo, puntero, seguidor, camaras, objetos, almacen, sesion, terreno, alMover, alMenu,
+  lienzo, puntero, seguidor, ajustador, apuntado, camaras, objetos, almacen, sesion, terreno, alMover, alMenu, alMedida,
 }: Mundo) {
   const fin = new AbortController();
   const { signal } = fin;
@@ -68,22 +74,13 @@ export function crearEdicion({
   const estaElegida = (id: string) => sesion.getState().seleccion.includes(id);
   const bloqueada = (id: string) => objetos.buscar(id)?.pieza.bloqueado ?? true;
 
-  function buscarPieza(e: PointerEvent): { id: string; altura: number } | null {
-    if (!enPlano()) {
-      const r = puntero.piezaEn3D(e, objetos.lista());
-      return r && { id: r.montado.pieza.id, altura: r.altura };
-    }
-    const margen = esMouse(e) ? 0 : MARGEN_DEDO * puntero.metrosPorPixel(e);
-    const m = puntero.piezaEnPlano(e, objetos.lista(), margen);
-    return m && { id: m.pieza.id, altura: 0 };
-  }
-
   /** Suelta el gesto y deja todo como estaba. */
   function cancelar() {
     window.clearTimeout(sostenido);
     const habia = gesto?.moviendo ?? false;
     gesto = null;
     seguidor.quitarAyudas();
+    ajustador.cancelar();
     recuadro = null;
     if (!habia) return;
     objetos.sincronizar(almacen.getState().documento);
@@ -107,6 +104,7 @@ export function crearEdicion({
   }
 
   function empezarArrastre(g: Gesto) {
+    if (g.agarre) ajustador.empezar(g.agarre);
     if (g.tipo !== 'pieza' || g.tocada === null) return;
     if (!estaElegida(g.tocada)) {
       sesion.getState().elegir(g.sumar ? [...sesion.getState().seleccion, g.tocada] : [g.tocada]);
@@ -118,15 +116,27 @@ export function crearEdicion({
   function mover(g: Gesto, e: PointerEvent) {
     const p = puntero.enSuelo(e, g.altura);
     if (!p || !g.desde) return;
-    if (g.arrastre) seguidor.seguir(g.arrastre, { x: p.x - g.desde.x, z: p.z - g.desde.z }, e);
+    const corrido = { x: p.x - g.desde.x, z: p.z - g.desde.z };
+    if (g.arrastre) seguidor.seguir(g.arrastre, corrido, e);
+    if (g.agarre) {
+      ajustador.mover({ punto: p, corrido, libre: e.altKey, proporcion: e.shiftKey, metrosPorPixel: puntero.metrosPorPixel(e) });
+    }
     if (g.tipo === 'recuadro') {
       recuadro = cajaDe([g.desde, p]);
       alMover();
     }
   }
 
-  function tocar({ tocada, sumar }: Gesto) {
-    const { elegir, alternar } = sesion.getState();
+  function tocar({ tocada, sumar, agarre, puntero: e }: Gesto) {
+    const { elegir, alternar, ponerVertice } = sesion.getState();
+    ponerVertice(agarre?.t === 'vertice' ? agarre.indice : null);
+    if (agarre?.t === 'vertice') return;
+    const medida = sumar ? null : apuntado.medida(e);
+    if (medida) {
+      alMedida(medida.medida, medida);
+      return;
+    }
+    if (agarre) return;
     if (tocada === null) {
       if (!sumar) elegir([]);
     } else if (sumar) alternar(tocada);
@@ -134,6 +144,12 @@ export function crearEdicion({
   }
 
   function terminar(g: Gesto) {
+    if (g.agarre) {
+      gesto = null;
+      ajustador.guardar();
+      alMover();
+      return;
+    }
     const { documento, mover: guardar } = almacen.getState();
     if (g.arrastre) {
       const movidas = objetos.lista().filter((m) => estaElegida(m.pieza.id) && !m.pieza.bloqueado);
@@ -170,13 +186,14 @@ export function crearEdicion({
     if (espacio && enPlano()) return;
 
     const { varios } = sesion.getState();
-    const debajo = buscarPieza(e);
+    const agarre = apuntado.agarre(e);
+    const debajo = agarre ? null : apuntado.pieza(e);
     const tocada = debajo?.id ?? null;
     const movible = tocada !== null && !bloqueada(tocada) && (enPlano() || estaElegida(tocada));
     const conRecuadro = enPlano() && (esMouse(e) || varios);
     gesto = {
-      tipo: movible ? 'pieza' : conRecuadro ? 'recuadro' : 'toque',
-      puntero: e, ultimo: e, tocada,
+      tipo: agarre ? 'agarre' : movible ? 'pieza' : conRecuadro ? 'recuadro' : 'toque',
+      puntero: e, ultimo: e, tocada, agarre,
       sumar: varios || e.shiftKey || e.ctrlKey || e.metaKey,
       altura: debajo?.altura ?? 0,
       desde: puntero.enSuelo(e, debajo?.altura),
@@ -202,8 +219,7 @@ export function crearEdicion({
   lienzo.addEventListener('pointermove', (e) => {
     if (!gesto) {
       if (!esMouse(e) || dedos.size > 0) return;
-      const m = activa() && enPlano() && !espacio ? puntero.piezaEnPlano(e, objetos.lista()) : null;
-      lienzo.style.cursor = espacio ? 'grab' : m ? (m.pieza.bloqueado ? 'pointer' : 'move') : '';
+      lienzo.style.cursor = espacio ? 'grab' : activa() ? apuntado.cursor(e) : '';
       return;
     }
     if (gesto.puntero.pointerId !== e.pointerId) return;
@@ -243,7 +259,7 @@ export function crearEdicion({
     if (!activa() || (e as PointerEvent).pointerType === 'touch') return;
     if (inicio && Math.hypot(e.clientX - inicio.clientX, e.clientY - inicio.clientY) > TEMBLOR.mouse) return;
     cancelar();
-    pedirMenu(buscarPieza(inicio ?? (e as PointerEvent))?.id ?? null, e);
+    pedirMenu(apuntado.pieza(inicio ?? (e as PointerEvent))?.id ?? null, e);
   }, antes);
 
   window.addEventListener('keydown', (e) => {

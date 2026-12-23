@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import type { Evento } from '../estado/evento';
 import { esDeUnControl } from '../motor/teclas';
 import { eliminarSeleccion } from './acciones';
+import { quitarEsquina } from './paneles/FormaTerreno';
 
 const PASO = 0.25;
 const PASO_GRANDE = 1;
@@ -31,13 +32,24 @@ export function useAtajos(evento: Evento, editable: boolean) {
     }
 
     function sola(e: KeyboardEvent, tecla: string): boolean {
-      if (!editable || sesion.getState().seleccion.length === 0) return false;
+      if (!editable) return false;
+      const { seleccion, terreno, vertice, ponerTerreno } = sesion.getState();
+      const borra = e.key === 'Delete' || e.key === 'Backspace';
+      if (terreno && borra && vertice !== null) {
+        quitarEsquina(evento);
+        return true;
+      }
+      if (terreno && e.key === 'Escape') {
+        ponerTerreno(null);
+        return true;
+      }
+      if (seleccion.length === 0) return false;
       const flecha = FLECHAS[e.key];
       if (flecha) {
         const metros = e.shiftKey ? PASO_GRANDE : PASO;
         // Mantener la flecha apretada es un solo paso de deshacer
         comandos.mover(flecha[0] * metros, flecha[1] * metros, { grupo: 'flechas' });
-      } else if (e.key === 'Delete' || e.key === 'Backspace') eliminarSeleccion(evento);
+      } else if (borra) eliminarSeleccion(evento);
       else if (e.key === 'Escape') sesion.getState().elegir([]);
       else if (e.repeat) return false;
       else if (tecla === 'd') comandos.duplicar();

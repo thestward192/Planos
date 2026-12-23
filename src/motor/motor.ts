@@ -3,7 +3,10 @@ import { crearKit } from '../catalogo/kit/kit';
 import { cuantoDeNoche } from '../dominio/ambiente';
 import type { Documento } from '../dominio/tipos';
 import type { AlmacenVivo } from '../estado/almacen';
+import type { MedidaEditable } from '../estado/medidas';
 import type { SesionViva } from '../estado/sesion';
+import { crearAjustador } from './ajuste';
+import { crearApuntado } from './apuntado';
 import { crearBucle } from './bucle';
 import { crearCamaras } from './camaras';
 import { crearCapa } from './capa';
@@ -24,13 +27,15 @@ interface Entrada {
   sesion: SesionViva;
   /** Clic derecho o toque sostenido sobre una pieza, que ya queda seleccionada. Píxeles de la ventana. */
   alMenu: (donde: { x: number; y: number }) => void;
+  /** Tocaron una medida del plano, para escribirla. Píxeles de la ventana. */
+  alMedida: (medida: MedidaEditable, donde: { x: number; y: number }) => void;
 }
 
 /**
  * Escena 3D y plano de un documento, dibujados dentro de `contenedor`.
  * Escucha el almacén y actualiza solo lo que cambió. Sin React.
  */
-export function crearMotor(contenedor: HTMLElement, { almacen, sesion, alMenu }: Entrada) {
+export function crearMotor(contenedor: HTMLElement, { almacen, sesion, alMenu, alMedida }: Entrada) {
   const quieto = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const lienzo = document.createElement('canvas');
   lienzo.className = 'lienzo';
@@ -80,23 +85,26 @@ export function crearMotor(contenedor: HTMLElement, { almacen, sesion, alMenu }:
     objetos, sesion, puntero, terreno, alMover,
     activa: () => esEditable(camaras.vista()) && !camaras.enTransicion(),
   });
+  const ajustador = crearAjustador({ objetos, almacen, sesion, alMover });
+  const apuntado = crearApuntado({ puntero, capa, camaras, objetos, sesion });
   const edicion = crearEdicion({
-    lienzo, puntero, seguidor, camaras, objetos, almacen, sesion, terreno, alMover, alMenu,
+    lienzo, puntero, seguidor, ajustador, apuntado, camaras, objetos, almacen, sesion, terreno, alMover, alMenu, alMedida,
   });
 
   function actualizarMarcas() {
     marcasViejas = false;
-    const { cotas, figuras } = calcularMarcas({
+    const { cotas, figuras, controles: puntos } = calcularMarcas({
       contorno: doc.terreno.contorno,
-      terreno: entorno.caja,
       montados: objetos.lista(),
       muestra: objetos.muestra(),
-      seleccion: sesion.getState().seleccion,
+      sesion: sesion.getState(),
+      vivo: ajustador.vivo(),
       ayudas: seguidor.ayudas(),
       recuadro: edicion.recuadro(),
     });
     capa.ponerCotas(cotas);
     capa.ponerFiguras(figuras);
+    capa.ponerControles(puntos);
   }
 
   function sincronizar(nuevo: Documento) {
@@ -164,9 +172,8 @@ export function crearMotor(contenedor: HTMLElement, { almacen, sesion, alMenu }:
     if (nuevo.documento !== viejo.documento) sincronizar(nuevo.documento);
   });
   const dejarDeElegir = sesion.subscribe((nueva, vieja) => {
-    if (nueva.seleccion === vieja.seleccion) return;
-    silla = 0;
     marcasViejas = true;
+    if (nueva.seleccion !== vieja.seleccion) silla = 0;
   });
   const bucle = crearBucle(cuadro, render.bajarResolucion);
 

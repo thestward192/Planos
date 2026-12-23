@@ -46,6 +46,14 @@ interface Sector extends Base {
   color: string;
   contenido: ContenidoMesas | ContenidoButacas | ContenidoPie | null;
   precio?: { por: 'mesa' | 'puesto' | 'persona'; monto: number };
+  borde?: Borde;         // se agrega en 2.1
+  elevacion?: number;    // altura del piso en metros: balcón o tarima VIP. Se agrega en 2.1
+}
+
+interface Borde {
+  tipo: 'cinta' | 'cordon' | 'valla' | 'baranda';
+  lados: 'todos' | number[];                              // índice del lado
+  entradas: { lado: number; en: number; ancho: number }[]; // en: metros desde el inicio del lado
 }
 
 type Forma =
@@ -77,7 +85,10 @@ interface ContenidoButacas {
   anchoAsiento: number; fondoFila: number; elevacionFila: number;
   curva: number;                          // 0 = recta
   pasillos: { despuesDe: number; ancho: number }[];
-  numeracion: { filas: 'letras' | 'numeros'; desde: 'izquierda' | 'derecha' | 'centro' };
+  numeracion: {
+    filas: 'letras' | 'numeros'; desde: 'izquierda' | 'derecha' | 'centro';
+    primeraFila?: number; primerPuesto?: number;  // para seguir la cuenta de otro bloque. Se agregan en 4.1
+  };
   excepciones: Record<string, { quitado?: true; tipo?: string }>;   // clave: "F12/B08"
 }
 ```
@@ -92,6 +103,7 @@ La parte 2 usará estos códigos para vender, por eso importan desde ahora.
 ## Reglas
 - Todo lo que entra (archivo, nube, versión vieja) pasa por Zod. Si falla, se avisa sin borrar lo guardado.
 - `migrar()` convierte versiones anteriores. La versión 1 es el JSON del prototipo (botón Datos).
+- Las butacas que tapa una pieza o que quedan fuera de la forma se calculan; no van en `excepciones`, para que vuelvan al mover la pieza.
 - No se guarda lo calculable: aforo, avisos, distancias ni posición de sillas.
 - Borrar un sector pregunta si también se borran sus mesas o quedan sueltas.
 - Copiar crea `id` y `codigo` nuevos para el objeto y todos sus hijos.

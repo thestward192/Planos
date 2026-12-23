@@ -18,6 +18,7 @@ import { type AlturaHoja, ESTILO, HojaFija, tapaLaHoja } from './base/HojaFija';
 import { MenuEnPunto } from './base/Menu';
 import { Pestanas } from './base/Pestanas';
 import { Escena } from './Escena';
+import { MedidaEnPlano, type MedidaTocada } from './MedidaEnPlano';
 import { Agregar } from './paneles/Agregar';
 import { EditarLugar } from './paneles/EditarLugar';
 import { EditarPieza } from './paneles/EditarPieza';
@@ -40,6 +41,7 @@ export default function Editor() {
   const [vista, setVista] = useState<Vista>('tres');
   const [pestana, setPestana] = useState<string>('editar');
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
+  const [medida, setMedida] = useState<MedidaTocada | null>(null);
   const [panelVisible, setPanelVisible] = useState(true);
   const [altura, setAltura] = useState<AlturaHoja>('media');
   const ancha = useMedio(PANTALLA_ANCHA);
@@ -119,8 +121,9 @@ export default function Editor() {
           <EditarVarias evento={evento} objetos={elegidos} alElegir={elegir} />
         ) : (
           <EditarLugar
-            almacen={almacen}
+            evento={evento}
             alElegir={elegir}
+            alAjustar={() => { if (vista !== 'plano') irA('plano'); }}
             alCambiarTerreno={() => { if (vista === 'plano') motor?.irA('plano'); }}
           />
         )}
@@ -145,7 +148,8 @@ export default function Editor() {
           </aside>
         )}
         <main ref={area} className="relative min-w-0 grow overflow-hidden">
-          <Escena evento={evento} alAbrir={setMotor} alMenu={setMenu} />
+          <Escena evento={evento} alAbrir={setMotor} alMenu={setMenu} alMedida={setMedida} />
+          {medida && <MedidaEnPlano almacen={almacen} {...medida} alCerrar={() => { setMedida(null); }} />}
           {motor && editable && <BarraPlano sesion={sesion} />}
           {menu && <MenuEnPunto punto={menu} opciones={opcionesDeSeleccion(evento)} alCerrar={() => { setMenu(null); }} />}
           {motor && vacio && PRIMER_ESCENARIO && (

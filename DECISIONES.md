@@ -13,6 +13,7 @@ Si algo está "por confirmar", usá el valor por defecto y seguí. No te deteng�
 - Three.js directo, sin React Three Fiber: el código del prototipo se reutiliza casi igual.
 - Primero se guarda en el navegador; cuentas y nube llegan en la fase 6.
 - Primer tipo de lugar: lote y discoteca con mesas VIP. Luego teatro, cine y estadio.
+- Las secciones son de cualquier forma y combinan tipos (mesas, de pie, butacas) en un mismo evento. Ejemplo del dueño: `referencia/secciones/plano-por-secciones.webp`. Todo se puede ajustar después de creado, también el terreno.
 
 ## Por confirmar con el dueño
 | Tema | Por defecto |
